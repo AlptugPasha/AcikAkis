@@ -1,0 +1,51 @@
+================================================================================
+AçıkAkış (AcikAkis)
+
+This is a MODIFIED VERSION of CouchSubs. Based on CouchSubs by Sinan Yorulmaz
+(https://github.com/yorulmazsinan/couchsubs), modified on 2026-12-14 and
+2026-12-23. It also contains a MODIFIED VERSION of chiaki-ng / libchiaki
+(https://github.com/chiaki-ng/chiaki-ng, GNU AGPL-3.0 with OpenSSL exception);
+see third-party/chiaki-ng/DEGISIKLIKLER.md.
+
+AçıkAkış is an independent fork. It is not made, supported or endorsed by the
+CouchSubs or chiaki-ng developers. Do not report its problems to them.
+
+Changes 2026-12-14: Windows-only build renamed to AçıkAkış with its own data
+folder (%LOCALAPPDATA%\AcikAkis), Turkish-only interface, new logo and colors,
+upstream updater/ads/log upload disabled; new native D3D11 game window (D3D11VA
+decode, NVIDIA RTX Video Super Resolution / Intel VSR, Lanczos + sharpening,
+borderless fullscreen, WASAPI audio, SDL3 DualSense/DualShock input) with stream
+settings (resolution, fps, bitrate, H.264/H.265); import of an existing
+chiaki-ng PS5 registration; controller input fixes.
+
+Changes 2026-12-23: subtitle pool, usage statistics and log upload no longer
+have any server; source code and license access added to the About window and to
+the second-screen page. Removed from the repository: Mac, Linux, iOS, Android
+and TV apps, server code, web site, store files, advertisements and third-party
+logos, screenshots and test frames taken from games, game translation packs,
+Samsung CA certificates, automated tests that quote game text.
+
+The whole work remains licensed under the GNU AGPL-3.0 (see LICENSE). The
+original notices below are kept intact.
+================================================================================
+CouchSubs
+Copyright (C) 2026 Sinan Yorulmaz
+https://github.com/yorulmazsinan/couchsubs
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License version 3 (see LICENSE).
+
+If you distribute a modified version or a fork of CouchSubs, the AGPL-3.0
+requires you to, among other things:
+  - keep this copyright notice and the license notices intact (section 4);
+  - carry prominent notices stating that you modified the work and giving a
+    relevant date, e.g. "Based on CouchSubs by Sinan Yorulmaz
+    (https://github.com/yorulmazsinan/couchsubs), modified on YYYY-MM-DD"
+    (section 5a);
+  - license the whole work under the AGPL-3.0 and provide its source code
+    (sections 5c and 6).
+
+Third-party components (see THIRD-PARTY-NOTICES.md) keep their own licenses. Bundled
+font: Barlow Condensed, Copyright 2017 The Barlow Project Authors
+(https://github.com/jpt/barlow), SIL Open Font License 1.1 (fonts/OFL.txt next to
+the font files).

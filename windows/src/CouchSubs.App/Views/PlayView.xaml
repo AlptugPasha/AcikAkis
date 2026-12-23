@@ -1,0 +1,112 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- AçıkAkış "Uzaktan Oynatma" sekmesi: kayıtlı PS5 kartı (ad, durum, adres; Bağlan / Bağlantıyı Kes), oyun penceresi
+     düğmeleri (Göster, Kenarsız Tam Ekran), yayın özeti (çözünürlük, kare hızı, bit hızı, kodlayıcı, görüntü motoru, kollar) ve
+     hızlı anahtarlar. Ayrıntılı ayarlar Ayarlar › Yayın ve Oyun'da. -->
+<UserControl x:Class="CouchSubs.App.Views.PlayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CouchSubs.App.Controls"
+             xmlns:t="clr-namespace:CouchSubs.App.Theme"
+             Foreground="{DynamicResource textPrimaryBrush}">
+    <Border Padding="{DynamicResource shell.inset}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="{t:Sp 'l'}" MaxWidth="1100">
+
+                <!-- PS5 kartı -->
+                <Border Style="{StaticResource CardBorder}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="96" Height="96" CornerRadius="24" Background="{DynamicResource amberSoftBrush}" BorderBrush="{DynamicResource amberRingBrush}"
+                                BorderThickness="1" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE7FC;" Style="{StaticResource GlyphText}" FontSize="44" Foreground="{DynamicResource amberBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="Kind" Text="PLAYSTATION 5" Style="{StaticResource SectionLabel}" />
+                            <TextBlock x:Name="ConsoleName" FontSize="30" FontWeight="SemiBold" Margin="{t:Sp '0,xxs,0,0'}" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Margin="{t:Sp '0,xs,0,0'}">
+                                <Ellipse x:Name="StateDot" Width="10" Height="10" VerticalAlignment="Center" />
+                                <TextBlock x:Name="StateText" Margin="{t:Sp 'xs,0,0,0'}" FontSize="15" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock x:Name="Address" Style="{StaticResource MonoText}" Foreground="{DynamicResource textSecondaryBrush}" Margin="{t:Sp '0,xs,0,0'}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center" MinWidth="240">
+                            <Button x:Name="ConnectButton" Style="{StaticResource PrimaryButton}" Click="OnConnect" Height="56" FontSize="17" />
+                            <TextBlock x:Name="ConnectHint" Style="{StaticResource CaptionText}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="260"
+                                       Margin="{t:Sp '0,xs,0,0'}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Oyun penceresi -->
+                <Border Style="{StaticResource CardBorder}" Margin="{t:Sp '0,m,0,0'}">
+                    <StackPanel>
+                        <TextBlock Text="OYUN PENCERESİ" Style="{StaticResource SectionLabel}" />
+                        <TextBlock Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="{t:Sp '0,xs,0,0'}"
+                                   Text="Görüntü DirectX 11 ile çizilir; ekran kartı destekliyorsa NVIDIA RTX Video Super Resolution ile büyütülür. Oyun penceresindeyken F11, Alt+Enter ya da çift tık kenarsız tam ekrana geçirir; Esc çıkar." />
+                        <WrapPanel Margin="{t:Sp '0,m,0,0'}">
+                            <Button x:Name="ShowWindowButton" Style="{StaticResource SecondaryButton}" Content="Oyun Penceresini Göster" Click="OnShowWindow" Margin="{t:Sp '0,0,s,0'}" />
+                            <Button x:Name="FullscreenButton" Style="{StaticResource SecondaryButton}" Content="Kenarsız Tam Ekran" Click="OnFullscreen" Margin="{t:Sp '0,0,s,0'}" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Tüm Yayın Ayarları" Click="OnSettings" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="{t:Sp '0,m,0,0'}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Yayın özeti -->
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="YAYIN" Style="{StaticResource SectionLabel}" />
+                            <UniformGrid Columns="2" Margin="{t:Sp '0,s,0,0'}">
+                                <StackPanel Margin="{t:Sp '0,0,0,m'}">
+                                    <TextBlock Text="Çözünürlük" Style="{StaticResource CaptionText}" />
+                                    <TextBlock x:Name="ResolutionValue" FontSize="20" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel Margin="{t:Sp '0,0,0,m'}">
+                                    <TextBlock Text="Kare hızı" Style="{StaticResource CaptionText}" />
+                                    <TextBlock x:Name="FpsValue" FontSize="20" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Bit hızı" Style="{StaticResource CaptionText}" />
+                                    <TextBlock x:Name="BitrateValue" FontSize="20" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Kodlayıcı" Style="{StaticResource CaptionText}" />
+                                    <TextBlock x:Name="CodecValue" FontSize="20" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="Görüntü motoru" Style="{StaticResource UnitTitleText}" Margin="{t:Sp '0,m,0,0'}" />
+                            <TextBlock x:Name="EngineValue" Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="{t:Sp '0,xxs,0,0'}" />
+                            <TextBlock Text="Kollar" Style="{StaticResource UnitTitleText}" Margin="{t:Sp '0,s,0,0'}" />
+                            <TextBlock x:Name="PadValue" Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="{t:Sp '0,xxs,0,0'}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Hızlı anahtarlar -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="HIZLI AYARLAR" Style="{StaticResource SectionLabel}" />
+                            <c:SwitchRow x:Name="FullscreenSwitch" Content="Bağlanınca tam ekran" Checked="OnSwitch" Unchecked="OnSwitch"
+                                         Description="Oyun penceresi kenarsız tam ekran açılır." />
+                            <c:SwitchRow x:Name="SubtitlesSwitch" Content="Altyazı oyun penceresinde" Checked="OnSwitch" Unchecked="OnSwitch"
+                                         Description="Altyazı oyun görüntüsünün altına yapışır." />
+                            <c:SwitchRow x:Name="ControllerSwitch" Content="Kolu PS5'e ilet" Checked="OnSwitch" Unchecked="OnSwitch" Divider="False"
+                                         Description="DualSense ve DualShock: titreşim, tetik direnci, ışık, hareket." />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

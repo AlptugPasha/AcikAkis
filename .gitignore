@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+/build/
+/deps/
+/dagitim/
+windows/native/bin/
+windows/xbox-bridge/node_modules/
+windows/xbox-bridge/dist/
+core/Sources/CouchSubsCore/Resources/packs/*.json.gz
+core/Sources/CouchSubsCore/Resources/packs/*.json

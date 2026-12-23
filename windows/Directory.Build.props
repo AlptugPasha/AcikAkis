@@ -1,0 +1,18 @@
+<Project>
+  <!-- SPDX-License-Identifier: AGPL-3.0-only -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <Company>AçıkAkış</Company>
+    <Product>AçıkAkış</Product>
+    <Copyright>AGPL-3.0. Based on CouchSubs, Copyright (C) 2026 Sinan Yorulmaz. Uses chiaki-ng (AGPL-3.0).</Copyright>
+    <!-- Bu sürümün kaynak kodunun adresi (Hakkında ekranında ve telefon sayfasında gösterilir). Çatal yapan kendi adresini yazmalı. -->
+    <AcikAkisRepo>https://github.com/AlptugPasha/AcikAkis</AcikAkisRepo>
+    <!-- WPF projesi Mac'te de derlenebilsin (çalıştırmak için Windows gerekir). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Derleyenin klasör yolu (Windows kullanıcı adı) derlenen dosyalara yazılmasın. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/_/windows/</PathMap>
+  </PropertyGroup>
+</Project>

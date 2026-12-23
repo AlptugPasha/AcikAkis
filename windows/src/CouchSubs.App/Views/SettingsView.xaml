@@ -1,0 +1,1061 @@
+﻿<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<UserControl x:Class="CouchSubs.App.Views.SettingsView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:CouchSubs.App.Controls"
+        xmlns:s="clr-namespace:CouchSubs.App.Views.Steps"
+        xmlns:t="clr-namespace:CouchSubs.App.Theme"
+        xmlns:local="clr-namespace:CouchSubs.App.Views"
+        Foreground="{DynamicResource textPrimaryBrush}">
+    <!-- Sadeleştirilmiş Ayarlar (Mac SettingsPage ile aynı düzen; design/yeni-arayuz/METINLER.md §26): solda 240 genişlikte
+         menü kartı, beş bölüm (Çeviri · Altyazı · Okuma · Cihazlar · Uygulama; renkli simge karesi + ad + iki kelimelik alt
+         yazı; seçili bölümün amber yumuşak hapı satırlar arasında kayar). Sağda seçili sayfa; "›" satırları alt sayfaları
+         açar (Paketler, Türkçe Seslendirme, Ek Alanlar, Oyun Profilleri, Klavye Kısayolları, Uygulama › Gelişmiş) ve alt
+         sayfanın başında üst bölüme dönüş düğmesi durur. Sekme sırası SettingsDestination sırasıdır (SettingsDestinationTests).
+         Her ayar bir birim (başlık üstte, denetim altta, ne yaptığını söyleyen bir satır en altta; birimler arası 24). -->
+    <!-- Perde: sayfa bütün pencereyi kaplar; cam üst çubuk ve reklam şeridi içeriğin üstünde durur. Menü kartı çubukların
+         arasında sabit (shell.inset + 24); sağdaki sayfa kendi içinde kayar. Sağ sütunun başında "Ayarlar yenilendi" notu (bir
+         kez), alt sayfada dönüş düğmesi ve seçili sayfanın başlığı (renkli simge karesi + başlık + alt yazı). -->
+    <Grid Margin="{t:Sp 'l,0'}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="{t:Sp l}" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!-- Kısa pencerede (1366 × 768 %125, ~580 yükseklik) menü kartı reklam şeridinin altında kalmasın: kart kendi içinde
+             dikey kayar, çubukların arkasından geçer (#1576). Sığdığında kaydırma çubuğu görünmez. -->
+        <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <Border Padding="{DynamicResource shell.inset}" VerticalAlignment="Top">
+        <Grid x:Name="NavCard" Width="{DynamicResource size.settingsNav}" VerticalAlignment="Top" Margin="{t:Sp '0,l'}">
+            <Border Background="{DynamicResource surfaceBrush}" CornerRadius="{DynamicResource radius.card}" />
+            <c:NavGlow x:Name="Glow" />
+            <Border BorderBrush="{DynamicResource cardEdgeBrush}" BorderThickness="1" CornerRadius="{DynamicResource radius.card}" Padding="{t:Sp 's'}"
+                    SnapsToDevicePixels="True">
+                <Grid x:Name="NavHost">
+                    <!-- Seçim hapı: seçili satırın konumuna kayar (SettingsView.MoveSelection). -->
+                    <Border x:Name="Selection" Style="{StaticResource NavSelection}" VerticalAlignment="Top" HorizontalAlignment="Stretch" Height="0">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="SelectionOffset" />
+                        </Border.RenderTransform>
+                    </Border>
+                    <StackPanel x:Name="Nav">
+                        <c:NavItem Content="{t:T 'Translation'}" Hint="{t:T 'Engine, Speed, Packs'}" Icon="&#xE9E9;" Tint="{DynamicResource amberBrush}" Tag="0" Checked="OnNav" Margin="{t:Sp '0,0,0,xxs'}" />
+                        <c:NavItem Content="{t:T 'Subtitles'}" Hint="{t:T 'Where, Look'}" Icon="&#xE8D2;" Tint="{DynamicResource peachBrush}" Tag="1" Checked="OnNav" Margin="{t:Sp '0,0,0,xxs'}" />
+                        <c:NavItem Content="{t:T 'Reading'}" Hint="{t:T 'Area, On-Screen Text'}" Icon="&#xE8B3;" Tint="{DynamicResource oliveBrush}" Tag="2" Checked="OnNav" Margin="{t:Sp '0,0,0,xxs'}" />
+                        <c:NavItem Content="Yayın ve Oyun" Hint="Görüntü, Ses, Kol" Icon="&#xE768;" Tint="{DynamicResource plumBrush}" Tag="11" Checked="OnNav" Margin="{t:Sp '0,0,0,xxs'}" />
+                        <c:NavItem Content="{t:T 'Devices'}" Hint="{t:T 'Console, TV, OBS'}" Icon="&#xE7FC;" Tint="{DynamicResource tealBrush}" Tag="3" Checked="OnNav" Margin="{t:Sp '0,0,0,xxs'}" />
+                        <c:NavItem Content="{t:T 'App'}" Hint="{t:T 'Theme, Privacy, Help'}" Icon="&#xE713;" Tint="{DynamicResource logoBackBrush}" Tag="4" Checked="OnNav" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+        </Border>
+        </ScrollViewer>
+        <TabControl x:Name="Sections" Grid.Column="2" Style="{StaticResource SettingsPageTabs}" SelectionChanged="OnSection">
+            <!-- ───── 1 · Çeviri ───── -->
+            <TabItem x:Name="TranslationPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <!-- Çeviri motoru: Ücretsiz · Gemini · DeepL · Diğer (OpenAI, Claude, DeepSeek, Yerel model); anahtar ve model alanları
+                         seçilen motora göre. Motor düğmeleri GroupName'siz, kendi panellerinde gruplanır: WPF aynı GroupName'li
+                         düğmeleri görünmeyen sekmelerde birbirine bağlar (#1298). -->
+                    <c:Card Title="{t:T 'Translation Engine'}" VerticalAlignment="Top">
+                        <c:SpacedStack>
+                            <c:SpacedStack x:Name="EngineOptions">
+                                <StackPanel>
+                                    <Border Style="{StaticResource SegmentGroup}">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="{t:T 'Free'}" Tag="Free" Checked="OnEngineOption" />
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="Gemini" Tag="Gemini" Checked="OnEngineOption" />
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="DeepL" Tag="DeepL" Checked="OnEngineOption" />
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="{t:T 'Other'}" Tag="Other" Checked="OnEngineOption" />
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                               Text="{t:T 'The free engine works without a key; Gemini and DeepL translate better with your own key.'}" />
+                                </StackPanel>
+                                <c:Unit x:Name="OtherEnginePanel" Title="{t:T 'Other Engine'}" Hint="{t:T 'OpenAI, Claude, DeepSeek or a model running on this computer.'}">
+                                    <Border Style="{StaticResource SegmentGroup}">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="OpenAI" Tag="OpenAi" Checked="OnEngineOption" />
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="Claude" Tag="Claude" Checked="OnEngineOption" />
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="DeepSeek" Tag="DeepSeek" Checked="OnEngineOption" />
+                                            <RadioButton Style="{StaticResource SegmentButton}" Content="{t:T 'Local Model'}" Tag="Local" Checked="OnEngineOption" />
+                                        </UniformGrid>
+                                    </Border>
+                                </c:Unit>
+                            </c:SpacedStack>
+                            <TextBlock x:Name="EngineHint" Style="{StaticResource HintText}" />
+                            <TextBlock x:Name="EnglishOnlyHint" Style="{StaticResource HintText}" Visibility="Collapsed"
+                                       Text="{t:T 'Online engines translate English games only. For other game languages the free translation is used.'}" />
+                            <!-- Ücretsiz çeviri zayıf kalıyor; ücretsiz Gemini anahtarı en kolay iyileştirme (Mac ile aynı). -->
+                            <c:Callout x:Name="FreeGeminiOffer" Text="{t:T 'For better translation, get a free Gemini key.'}">
+                                <Button Content="{t:T 'Get a free key'}" Style="{StaticResource CompactButton}" Margin="{t:Sp '0,s,0,0'}" Click="OnFreeGemini" />
+                            </c:Callout>
+                            <StackPanel x:Name="FreeGeminiNotes" Visibility="Collapsed">
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="{t:T 'Subtitle text is sent to Google. With a free key, Google may use it to improve its products, and people at Google may read it. Only the game\'s subtitles are sent.'}" />
+                                <TextBlock x:Name="FreeGeminiLimit" Style="{StaticResource HintText}" Margin="{t:Sp '0,titleBody,0,0'}"
+                                           Text="{t:T 'The free key has a per-minute limit. When it is reached, that line is translated by the free translation.'}" />
+                            </StackPanel>
+                            <c:SpacedStack x:Name="KeyPanel">
+                                <!-- Model adı yazılamaz; yalnız ortak listedeki modeller seçilir. -->
+                                <c:Unit x:Name="ModelPanel" Title="{t:T 'Model'}">
+                                    <ComboBox x:Name="ModelChoice" SelectionChanged="OnModel" />
+                                </c:Unit>
+                                <!-- Yerel model (Ollama, LM Studio): adres ve model adı alandan çıkınca kaydedilir (Mac ile aynı). -->
+                                <c:SpacedStack x:Name="LocalPanel" Visibility="Collapsed">
+                                    <c:Unit Title="{t:T 'Server address'}">
+                                        <StackPanel>
+                                            <TextBox x:Name="LocalAddress" LostFocus="OnLocalChanged" KeyDown="OnLocalKey" />
+                                            <c:SpacedStack Orientation="Horizontal" Gap="xs" Margin="{t:Sp '0,s,0,0'}">
+                                                <Button Content="{t:T 'Use Ollama'}" Style="{StaticResource CompactButton}" Click="OnUseOllama" />
+                                                <Button Content="{t:T 'Use LM Studio'}" Style="{StaticResource CompactButton}" Click="OnUseLmStudio" />
+                                            </c:SpacedStack>
+                                            <TextBlock x:Name="LocalAddressError" Style="{StaticResource ErrorText}" Margin="{t:Sp '0,unitHint,0,0'}" Visibility="Collapsed" />
+                                        </StackPanel>
+                                    </c:Unit>
+                                    <c:Unit Title="{t:T 'Model name'}"
+                                            Hint="{t:T 'Type the model name as the server shows it. In Ollama, download it first: ollama pull qwen2.5:7b (downloaded models: ollama list). In LM Studio, load the model and start the local server.'}">
+                                        <TextBox x:Name="LocalModel" LostFocus="OnLocalChanged" KeyDown="OnLocalKey" />
+                                    </c:Unit>
+                                    <TextBlock x:Name="LocalKeyLabel" Text="{t:T 'API key (optional)'}" Style="{StaticResource UnitTitleText}" />
+                                </c:SpacedStack>
+                                <StackPanel x:Name="NewKey">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <PasswordBox x:Name="KeyBox" />
+                                        <Button x:Name="KeySave" Grid.Column="1" Content="{t:T 'Save and test'}" Margin="{t:Sp 's,0,0,0'}" Click="OnKeySave" />
+                                    </Grid>
+                                    <TextBlock x:Name="NoKeyHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                               Text="{t:T 'Add your key to start. Until then the free translation is used.'}" />
+                                    <TextBlock Margin="{t:Sp '0,titleBody,0,0'}" FontSize="{DynamicResource smallFontSize}">
+                                        <Hyperlink x:Name="KeyLink" RequestNavigate="OnLink"><Run x:Name="KeyLinkText" /></Hyperlink>
+                                    </TextBlock>
+                                </StackPanel>
+                                <DockPanel x:Name="SavedKey" LastChildFill="False">
+                                    <TextBlock Text="{t:T 'Key saved'}" Style="{StaticResource DoneText}" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right" Content="{t:T 'Remove key'}" Style="{StaticResource CompactButton}" Margin="{t:Sp 'xs,0,0,0'}" Click="OnKeyRemove" />
+                                    <Button x:Name="KeyTest" DockPanel.Dock="Right" Content="{t:T 'Test'}" Style="{StaticResource CompactButton}" Click="OnKeyTest" />
+                                </DockPanel>
+                                <TextBlock x:Name="KeyStatus" Style="{StaticResource HintText}" Visibility="Collapsed" />
+                                <TextBlock x:Name="KeyError" Style="{StaticResource ErrorText}" Visibility="Collapsed" />
+                            </c:SpacedStack>
+                        </c:SpacedStack>
+                    </c:Card>
+                    <c:SpacedStack Gap="l">
+                        <c:Card>
+                            <c:SpacedStack>
+                                <!-- Hız: Hızlı / Dengeli / Doğru (kötü okunan satırların bekleme süreleri). Gelişmiş'teki kaydırıcılar elle
+                                     değiştirildiyse dördüncü, seçilemeyen "Özel (Eski Ayarınız)" görünür. -->
+                                <c:Unit Title="{t:T 'Speed'}">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource SegmentGroup}">
+                                            <UniformGrid Rows="1">
+                                                <RadioButton x:Name="PaceFast" Style="{StaticResource SegmentButton}" Content="{t:T 'Fast'}" Tag="Fast" Checked="OnPace" />
+                                                <RadioButton x:Name="PaceBalanced" Style="{StaticResource SegmentButton}" Content="{t:T 'Balanced'}" Tag="Balanced" Checked="OnPace" />
+                                                <RadioButton x:Name="PaceAccurate" Style="{StaticResource SegmentButton}" Content="{t:T 'Accurate'}" Tag="Accurate" Checked="OnPace" />
+                                                <RadioButton x:Name="PaceCustom" Style="{StaticResource SegmentButton}" Content="{t:T 'Custom (Your Earlier Setting)'}" IsEnabled="False" Visibility="Collapsed" />
+                                            </UniformGrid>
+                                        </Border>
+                                        <TextBlock x:Name="PaceHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" />
+                                    </StackPanel>
+                                </c:Unit>
+                                <!-- Oyunun dili (yalnız çeviri modeli olan diller); altında hedef dil bilgisi. -->
+                                <!-- Oyun dili İngilizce değilken altında paket notu (CS-23K2TN; Mac, iPhone ve Android'de aynı). -->
+                                <StackPanel>
+                                    <c:Unit Title="{t:T 'Game Language'}" Hint="{t:T 'Translated into Turkish.'}">
+                                        <Grid>
+                                            <ComboBox x:Name="GameLanguage" SelectionChanged="OnLanguage" />
+                                            <TextBlock x:Name="GameLanguageOnly" Visibility="Collapsed" />
+                                        </Grid>
+                                    </c:Unit>
+                                    <TextBlock x:Name="PacksEnglishOnly" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                               Text="{t:T 'Game packs are only used for English games.'}" Visibility="Collapsed" />
+                                </StackPanel>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <c:Card Title="{t:T 'Game Packs'}">
+                            <c:SpacedStack>
+                                <!-- Oyun paketleri: Kapalı / Açık / Yalnız Paket (Yalnız Paket İngilizce→Türkçe'de; #1431). -->
+                                <StackPanel>
+                                    <Border Style="{StaticResource SegmentGroup}">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton x:Name="PacksOff" Style="{StaticResource SegmentButton}" Content="{t:T 'Off'}" Tag="Off" Checked="OnGamePacksChoice" />
+                                            <RadioButton x:Name="PacksOn" Style="{StaticResource SegmentButton}" Content="{t:T 'On'}" Tag="On" Checked="OnGamePacksChoice" />
+                                            <RadioButton x:Name="PacksOnly" Style="{StaticResource SegmentButton}" Content="{t:T 'Pack Only'}" Tag="PackOnly" Checked="OnGamePacksChoice" />
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock x:Name="GamePacksHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" />
+                                </StackPanel>
+                                <c:SwitchRow x:Name="AskGame" Content="{t:T 'Ask which game I\'m playing'}"
+                                             Description="{t:T 'If no pack recognises the game, asked once two minutes after translation starts.'}"
+                                             Checked="OnAskGame" Unchecked="OnAskGame" Divider="False" />
+                                <StackPanel>
+                                    <Button Style="{StaticResource InfoRowButton}" Tag="Packs" Click="OnOpenPage">
+                                        <StackPanel Margin="{t:Sp '0,s'}">
+                                            <TextBlock Text="{t:T 'Packs'}" Style="{StaticResource UnitTitleText}" />
+                                            <TextBlock Text="{t:T 'Downloaded games and their translations.'}" Style="{StaticResource HintText}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource InfoRowButton}" Tag="Dubbing" Click="OnOpenPage">
+                                        <StackPanel Margin="{t:Sp '0,s'}">
+                                            <TextBlock Text="{t:T 'Turkish Dubbing'}" Style="{StaticResource UnitTitleText}" />
+                                            <TextBlock Text="{t:T 'Voices and characters.'}" Style="{StaticResource HintText}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </c:SpacedStack>
+                        </c:Card>
+                    </c:SpacedStack>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── 2 · Altyazı ───── -->
+            <TabItem x:Name="SubtitlesPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <!-- Altyazıyı göster: TV · Bu Bilgisayar · İkisi de · Yalnız Yayın (OBS). Bilgisayar ekranı penceresinin
+                         seçenekleri aşağıdaki Altyazı Penceresi kartında. -->
+                    <local:SubtitleOutputCard x:Name="OutputCard" Detailed="True" />
+                    <!-- Görünüm: önizleme, yazı boyutu, zemin rengi ve koyuluğu, yazı rengi, kalın yazı; karakter adı (AppearanceEditor). -->
+                    <ContentControl x:Name="AppearanceHost" Focusable="False" />
+                    <c:SpacedStack Gap="l">
+                        <!-- Türkçenin yeri (TV ve OBS): Örtsün / Üstünde / Altında / Sabit; Sabit'te yükseklik. -->
+                        <c:Card x:Name="PlacementCard" Title="{t:T 'Turkish Placement'}" VerticalAlignment="Top">
+                            <c:SpacedStack>
+                                <StackPanel>
+                                    <Border Style="{StaticResource SegmentGroup}">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton x:Name="PlacementCover" Style="{StaticResource SegmentButton}" Content="{t:T 'Cover'}" Tag="Cover" Checked="OnPlacement" />
+                                            <RadioButton x:Name="PlacementAbove" Style="{StaticResource SegmentButton}" Content="{t:T 'Above'}" Tag="Above" Checked="OnPlacement" />
+                                            <RadioButton x:Name="PlacementBelow" Style="{StaticResource SegmentButton}" Content="{t:T 'Below'}" Tag="Below" Checked="OnPlacement" />
+                                            <RadioButton x:Name="PlacementFixed" Style="{StaticResource SegmentButton}" Content="{t:T 'Fixed'}" Tag="Fixed" Checked="OnPlacement" />
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock x:Name="PlacementHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" />
+                                    <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,titleBody,0,0'}"
+                                               Text="{t:T 'On the TV and in OBS: where the Turkish line sits next to the English subtitle.'}" />
+                                </StackPanel>
+                                <c:Unit x:Name="FixedPanel" Title="{t:T 'Height'}"
+                                        Hint="{t:T 'In fixed position you can also move subtitles with the ▲ and ▼ buttons on the TV remote.'}">
+                                    <StackPanel>
+                                        <!-- Sürüklerken TV'de örnek altyazı görünür; böylece yer doğrudan ekranda ayarlanır. -->
+                                        <Slider x:Name="Position" Minimum="0" Maximum="85" IsMoveToPointEnabled="True"
+                                                ValueChanged="OnPosition" PreviewMouseDown="OnPositionStart" />
+                                        <DockPanel Style="{StaticResource SliderRange}">
+                                            <TextBlock Text="{t:T 'Bottom'}" Style="{StaticResource SliderRangeText}" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{t:T 'Top'}" Style="{StaticResource SliderRangeText}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </c:Unit>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <!-- Altyazı penceresi (bilgisayar ekranı): pencereyi taşı, tıklamalar alttaki pencereye geçsin. -->
+                        <c:Card x:Name="SubtitleWindowCard" Title="{t:T 'Subtitle Window'}" VerticalAlignment="Top">
+                            <c:SpacedStack>
+                                <c:Unit Hint="{t:T 'Drag the subtitles to where you want them on the screen.'}">
+                                    <Button x:Name="MoveWindowButton" HorizontalAlignment="Left" Content="{t:T 'Move the Window'}" Click="OnAdjustOverlay" />
+                                </c:Unit>
+                                <c:SwitchRow x:Name="ClickThrough" Content="{t:T 'Clicks pass through'}" Checked="OnClickThrough" Unchecked="OnClickThrough" Divider="False" />
+                                <!-- Görüntü bir pencereden okunurken (#1479): telefon, harita kartı, ek alanlar o pencerenin üstünde kendi yerinde. -->
+                                <c:SwitchRow x:Name="InPlaceOverGame" Content="{t:T 'Show in-place translations over the game window'}"
+                                             Description="{t:T 'When the picture is read from a window, phone messages, map cards and extra areas are drawn over that window in their own place. Subtitles stay in the subtitle window.'}"
+                                             Checked="OnInPlaceOverGame" Unchecked="OnInPlaceOverGame" Divider="False" />
+                            </c:SpacedStack>
+                        </c:Card>
+                    </c:SpacedStack>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── 3 · Okuma ───── -->
+            <TabItem x:Name="ReadingPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <!-- Okuma alanı kartı; Ek Alanlar sayfası açılınca aynı kart oraya taşınır (alan sekmeleriyle). -->
+                    <Border x:Name="ReadingAreaHost" VerticalAlignment="Top">
+                    <c:Card x:Name="AreaCard" Title="{t:T 'Reading Area'}">
+                        <c:SpacedStack>
+                            <TextBlock x:Name="ReadingAreaHint" Style="{StaticResource HintText}" Text="{t:T 'The part of the picture where the game shows its subtitles.'}" />
+                            <!-- Altyazı alanı ve adlı ek alanlar (en çok üç); sekmeler koddan kurulur, yalnız Ek Alanlar sayfasında görünür. -->
+                            <WrapPanel x:Name="AreaTabsRow">
+                                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="{t:Sp '0,0,xs,0'}">
+                                    <StackPanel x:Name="AreaTabs" Orientation="Horizontal" />
+                                </Border>
+                                <Button x:Name="AddAreaButton" Content="{t:T 'Add extra area'}" Style="{StaticResource CompactButton}" VerticalAlignment="Center" Click="OnAddArea">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{t:T 'Quest (top right)'}" Tag="Quest" Click="OnAddAreaPreset" />
+                                            <MenuItem Header="{t:T 'Notification (bottom left)'}" Tag="Notification" Click="OnAddAreaPreset" />
+                                            <MenuItem Header="{t:T 'Phone (bottom right)'}" Tag="Phone" Click="OnAddAreaPreset" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                            </WrapPanel>
+                            <!-- Altyazı bölgesinin hazır seçimleri: Alt / Üst / Tam Ekran / Özel; Özel'de dikey konum ve yükseklik. -->
+                            <c:SpacedStack x:Name="PresetPanel">
+                                <Border Style="{StaticResource SegmentGroup}">
+                                    <UniformGrid Rows="1">
+                                        <RadioButton x:Name="PresetBottom" Content="{t:T 'Bottom'}" Style="{StaticResource SegmentButton}" Checked="OnPreset" Tag="Bottom" />
+                                        <RadioButton x:Name="PresetTop" Content="{t:T 'Top'}" Style="{StaticResource SegmentButton}" Checked="OnPreset" Tag="Top" />
+                                        <RadioButton x:Name="PresetFull" Content="{t:T 'Full Screen'}" Style="{StaticResource SegmentButton}" Checked="OnPreset" Tag="Full" />
+                                        <RadioButton x:Name="PresetCustom" Content="{t:T 'Custom'}" Style="{StaticResource SegmentButton}" Checked="OnPreset" Tag="Custom" />
+                                    </UniformGrid>
+                                </Border>
+                                <c:SpacedStack x:Name="CustomPanel">
+                                    <StackPanel>
+                                        <DockPanel Margin="{t:Sp '0,0,0,unitTitle'}">
+                                            <TextBlock x:Name="VerticalPositionValue" DockPanel.Dock="Right" Style="{StaticResource SliderValueText}"
+                                                       Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock Text="{t:T 'Vertical position'}" Style="{StaticResource UnitTitleText}" />
+                                        </DockPanel>
+                                        <Slider x:Name="VerticalPosition" Minimum="0" Maximum="95" SmallChange="1" LargeChange="5"
+                                                IsMoveToPointEnabled="True" ValueChanged="OnVertical" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <DockPanel Margin="{t:Sp '0,0,0,unitTitle'}">
+                                            <TextBlock x:Name="AreaHeightValue" DockPanel.Dock="Right" Style="{StaticResource SliderValueText}"
+                                                       Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock Text="{t:T 'Height'}" Style="{StaticResource UnitTitleText}" />
+                                        </DockPanel>
+                                        <Slider x:Name="AreaHeight" Minimum="5" Maximum="100" SmallChange="1" LargeChange="5"
+                                                IsMoveToPointEnabled="True" ValueChanged="OnVertical" />
+                                    </StackPanel>
+                                </c:SpacedStack>
+                            </c:SpacedStack>
+                            <!-- Ek alanın adı ve kaldırma düğmesi -->
+                            <c:Unit x:Name="ExtraNamePanel" Title="{t:T 'Area name'}" Visibility="Collapsed">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ExtraName" TextChanged="OnAreaName" />
+                                    <Button Grid.Column="1" Content="{t:T 'Remove'}" Style="{StaticResource CompactButton}" Margin="{t:Sp 's,0,0,0'}" VerticalAlignment="Center" Click="OnRemoveArea" />
+                                </Grid>
+                            </c:Unit>
+                            <!-- Ek bölge tuşa basmadan da sürekli okunur (görev, telefon, bildirim); hazır köşe seçimleri -->
+                            <StackPanel x:Name="ExtraLivePanel" Visibility="Collapsed">
+                                <c:SwitchRow x:Name="ExtraLive" Content="{t:T 'Keep reading this area'}"
+                                             Description="{t:T 'While translating, this area is read about once a second. Its translation shows where the subtitles show, next to the original text, until the text changes.'}"
+                                             Checked="OnExtraLive" Unchecked="OnExtraLive" />
+                                <!-- Tam ekranda sürekli okuma durur; metin kodda verilir (bkz. ShowExtraFullScreenHint). -->
+                                <TextBlock x:Name="ExtraFullScreenHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" Visibility="Collapsed" />
+                                <WrapPanel Margin="{t:Sp '0,s,0,0'}">
+                                    <Button Content="{t:T 'Quest (top right)'}" Style="{StaticResource CompactButton}" Tag="Quest" Click="OnExtraPreset" Margin="{t:Sp '0,0,xs,xs'}" />
+                                    <Button Content="{t:T 'Notification (bottom left)'}" Style="{StaticResource CompactButton}" Tag="Notification" Click="OnExtraPreset" Margin="{t:Sp '0,0,xs,xs'}" />
+                                    <Button Content="{t:T 'Phone (bottom right)'}" Style="{StaticResource CompactButton}" Tag="Phone" Click="OnExtraPreset" Margin="{t:Sp '0,0,0,xs'}" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <c:Unit x:Name="ExtraTargetPanel" Title="{t:T 'Show the result'}" Visibility="Collapsed">
+                                <Border Style="{StaticResource SegmentGroup}">
+                                    <UniformGrid Rows="1">
+                                        <RadioButton x:Name="ExtraTv" Content="{t:T 'On the TV'}" GroupName="extraTarget" Style="{StaticResource SegmentButton}" Checked="OnExtraTarget" Tag="Tv" />
+                                        <RadioButton x:Name="ExtraPc" Content="{t:T 'On the PC'}" GroupName="extraTarget" Style="{StaticResource SegmentButton}" Checked="OnExtraTarget" Tag="Pc" />
+                                        <RadioButton x:Name="ExtraBoth" Content="{t:T 'On both'}" GroupName="extraTarget" Style="{StaticResource SegmentButton}" Checked="OnExtraTarget" Tag="Both" />
+                                    </UniformGrid>
+                                </Border>
+                            </c:Unit>
+                            <StackPanel>
+                                <!-- Tek sütunda tam genişlikte değil: en çok settingsPreview genişliğinde, solda (Mac ile aynı; #1617). -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MaxWidth="{DynamicResource size.settingsPreview}" />
+                                        <ColumnDefinition Width="0" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:RegionPicker x:Name="Region" RegionChanged="OnRegion" />
+                                </Grid>
+                                <Button x:Name="RefreshButton" Click="OnRefresh" Style="{StaticResource CompactButton}" HorizontalAlignment="Left" Margin="{t:Sp '0,s,0,0'}" />
+                                <TextBlock x:Name="AreaHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" />
+                            </StackPanel>
+                        </c:SpacedStack>
+                    </c:Card>
+                    </Border>
+                    <c:SpacedStack Gap="l">
+                        <!-- Ekran yazıları: Kapalı / Görev ve İpuçları / Hepsi; eski tür seçimi bunlara uymuyorsa seçilemeyen
+                             "Özel (Eski Ayarınız)" görünür (SettingsChoices.ScreenTextChoiceOf). -->
+                        <c:Card Title="{t:T 'On-Screen Text'}">
+                            <StackPanel>
+                                <Border Style="{StaticResource SegmentGroup}">
+                                    <UniformGrid Rows="1">
+                                        <RadioButton x:Name="ScreenTextOff" Style="{StaticResource SegmentButton}" Content="{t:T 'Off'}" Tag="Off" Checked="OnScreenTextChoice" />
+                                        <RadioButton x:Name="ScreenTextMission" Style="{StaticResource SegmentButton}" Content="{t:T 'Objectives and Tips'}" Tag="MissionAndHelp" Checked="OnScreenTextChoice" />
+                                        <RadioButton x:Name="ScreenTextAll" Style="{StaticResource SegmentButton}" Content="{t:T 'All'}" Tag="All" Checked="OnScreenTextChoice" />
+                                        <RadioButton x:Name="ScreenTextCustom" Style="{StaticResource SegmentButton}" Content="{t:T 'Custom (Your Earlier Setting)'}" IsEnabled="False" Visibility="Collapsed" />
+                                    </UniformGrid>
+                                </Border>
+                                <TextBlock x:Name="ScreenTextHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" />
+                                <!-- Görev ve İpuçları'nın alt anahtarı (#1662; ScreenTextHelp): kapalıyken tuş çubukları, sekme adları ve
+                                     yardım kutuları çevrilmez, görev kartı çevrilir. Mac, iPhone ve Android'de aynı yerde. -->
+                                <c:SwitchRow x:Name="ButtonPromptsSwitch" Margin="{t:Sp '0,s,0,0'}" Visibility="Collapsed" Divider="False"
+                                             Content="{t:T 'Translate button prompts too'}"
+                                             Description="{t:T 'When off, button bars like Add Marker and Set Destination, tab names and help boxes are not translated; objective cards still are.'}"
+                                             Checked="OnButtonPrompts" Unchecked="OnButtonPrompts" />
+                                <!-- Okuma alanı Tam Ekran'ken otomatik ekran yazısı çalışmaz (#1385; Mac, iPhone, Android aynı). -->
+                                <TextBlock x:Name="AutoScreenFullHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,titleBody,0,0'}" Visibility="Collapsed"
+                                           Text="{t:T 'Doesn\'t work while the reading area is Full Screen; pick Bottom above to turn it on.'}" />
+                            </StackPanel>
+                        </c:Card>
+                        <!-- GTA 6 telefonu: Kapalı / Yanda Panel (varsayılan) / Balonların Üstünde; otomatik okumaya ve "Ekranı çevir"e. -->
+                        <c:Card Title="{t:T 'GTA 6 Phone'}">
+                            <StackPanel>
+                                <Border Style="{StaticResource SegmentGroup}">
+                                    <UniformGrid Rows="1">
+                                        <RadioButton x:Name="PhoneOff" Style="{StaticResource SegmentButton}" Content="{t:T 'Off'}" Tag="Off" Checked="OnGamePhoneChoice" />
+                                        <RadioButton x:Name="PhonePanel" Style="{StaticResource SegmentButton}" Content="{t:T 'Side Panel'}" Tag="Panel" Checked="OnGamePhoneChoice" />
+                                        <RadioButton x:Name="PhoneBubbles" Style="{StaticResource SegmentButton}" Content="{t:T 'On the Bubbles'}" Tag="Bubbles" Checked="OnGamePhoneChoice" />
+                                    </UniformGrid>
+                                </Border>
+                                <TextBlock x:Name="GamePhoneHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" />
+                            </StackPanel>
+                        </c:Card>
+                        <c:Card>
+                            <StackPanel>
+                                <Button Style="{StaticResource InfoRowButton}" Tag="ExtraAreas" Click="OnOpenPage">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'Extra Areas'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock Text="{t:T 'Other parts of the screen you want translated.'}" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource InfoRowButton}" Tag="GameProfiles" Click="OnOpenPage">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'Game Profiles'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock Text="{t:T 'Areas saved separately for each game.'}" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource InfoRowButton}" Tag="Shortcuts" Click="OnOpenPage">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'Keyboard Shortcuts'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock Text="{t:T 'Keys for translating the screen or a free area.'}" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </c:Card>
+                    </c:SpacedStack>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── 4 · Cihazlar ───── -->
+            <TabItem x:Name="DevicesPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <c:SpacedStack Gap="l">
+                        <!-- Konsol (Mac ConsoleSettingsCard): PS5 ↔ Xbox seçici; Xbox'ta Microsoft hesap kartı (Mac DSAccountCard). -->
+                        <c:Card x:Name="ConsoleCard" Title="{t:T 'Console'}">
+                            <c:SpacedStack>
+                                <StackPanel>
+                                    <Border x:Name="ConsoleTabs" Style="{StaticResource SegmentGroup}">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton x:Name="ConsolePlayStation" Content="PlayStation 5" GroupName="console" Style="{StaticResource SegmentButton}" Checked="OnConsoleKind" Tag="PlayStation" />
+                                            <RadioButton x:Name="ConsoleXbox" Content="Xbox" GroupName="console" Style="{StaticResource SegmentButton}" Checked="OnConsoleKind" Tag="Xbox" />
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" Text="{t:T 'The PS5, PS4 or Xbox the picture comes from.'}" />
+                                </StackPanel>
+                                <!-- PS5 bilgi satırı (Mac DSRow): ad, altında IP (yoksa kısa açıklama), sağda Bağlı / Kurulmadı rozeti. -->
+                                <DockPanel x:Name="ConsolePlayStationHint" LastChildFill="True">
+                                    <c:Chip x:Name="ConsolePs5Badge" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="{t:Sp 's,0,0,0'}" />
+                                    <c:SectionTitle x:Name="ConsolePs5Row" Title="PS5" Text="{t:T 'With Remote Play and a second PSN account.'}" />
+                                </DockPanel>
+                                <!-- PS5 adresi elle (Mac/iPhone/Android konsol kartıyla aynı): adres değişip ağda bulunamazsa yeni adres yazılır. -->
+                                <c:SpacedStack x:Name="Ps5AddressActions" Gap="xs" Visibility="Collapsed">
+                                    <WrapPanel>
+                                        <Button Content="{t:T 'Enter IP Address'}" Margin="{t:Sp '0,0,0,xs'}" Click="OnEnterPs5Address" />
+                                    </WrapPanel>
+                                    <Grid x:Name="Ps5AddressPanel" Visibility="Collapsed">
+                                        <TextBox x:Name="Ps5Address" FontFamily="{StaticResource MonoFont}" Padding="{t:Sp 'm,0,xxl,0'}" KeyDown="OnPs5AddressKey"
+                                                 ToolTip="{t:T 'IP address, e.g. 192.168.1.20'}" />
+                                        <Button Content="{t:T 'Save'}" Style="{StaticResource CompactButton}" HorizontalAlignment="Right"
+                                                VerticalAlignment="Center" Margin="{t:Sp '0,0,xs,0'}" Click="OnUsePs5Address" />
+                                    </Grid>
+                                    <TextBlock x:Name="Ps5AddressError" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Visibility="Collapsed" />
+                                </c:SpacedStack>
+                                <!-- PSN'den çıkış (iPhone/Android ile aynı ad ve onay): ikinci hesap ve PS5 eşleşmesi silinir, başka hesapla girilir. -->
+                                <WrapPanel x:Name="PsnSignOutRow" Visibility="Collapsed">
+                                    <Button Content="{t:T 'Sign out of PSN and reset the account'}" Style="{StaticResource CompactButton}" Click="OnSignOutPsn" />
+                                </WrapPanel>
+                                <c:SpacedStack x:Name="ConsoleXboxPanel">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource UnitTitleText}"><Run Text="{t:T 'Xbox and connection'}" /><Run x:Name="ConsoleXboxName" /></TextBlock>
+                                        <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,titleBody,0,0'}"
+                                                   Text="{t:T 'Xbox support is in Beta. If something goes wrong, tell us and we\'ll fix it as soon as we can.'}" />
+                                    </StackPanel>
+                                    <c:AccountCard x:Name="MicrosoftAccount" Badge="MS" Title="{t:T 'Microsoft Account'}" SignIn="OnLinkXbox">
+                                        <c:SpacedStack x:Name="ConsoleXboxSignedIn" Orientation="Horizontal" Gap="xs">
+                                            <Button x:Name="ConsoleXboxLink" Style="{StaticResource CompactButton}" Click="OnLinkXbox" />
+                                            <Button Content="{t:T 'Sign out of Microsoft'}" Style="{StaticResource CompactButton}" Click="OnSignOutXbox" />
+                                        </c:SpacedStack>
+                                    </c:AccountCard>
+                                </c:SpacedStack>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <!-- Görüntü kaynağı (#1649): açılır liste yerine her kaynak ayrı seçenek kartı, altında bir satır açıklama (Mac
+                             PictureSourceOptions ile aynı). PS5'te PS5 / Remote Play penceresi / Pencere ya da OBS; Xbox'ta Xbox (bu uygulama
+                             bağlanır) / Pencere ya da OBS (#853). Ayar değerleri aynı (Tag = FrameSource / XboxFrameSource). -->
+                        <c:Card x:Name="PictureSourceCard" Title="{t:T 'Picture Source'}">
+                            <c:SpacedStack>
+                                <TextBlock Style="{StaticResource HintText}" Text="{t:T 'Where this computer reads the game picture from.'}" />
+                                <StackPanel x:Name="FrameSourceChoice">
+                                    <TextBlock Text="{t:T 'Read the picture from'}" Style="{StaticResource UnitTitleText}" Margin="{t:Sp '0,0,0,xs'}" />
+                                    <c:OptionCard x:Name="XboxSourceItem" GroupName="frameSource" Tag="Xbox" MinHeight="64" Margin="{t:Sp '0,0,0,xs'}"
+                                                  Content="{t:T 'Xbox (this app connects)'}" Checked="OnFrameSource"
+                                                  Description="{t:T 'CouchSubs connects to the Xbox itself. The Xbox app can\'t be used at the same time (the Xbox allows only one connection).'}" />
+                                    <c:OptionCard x:Name="Ps5SourceItem" GroupName="frameSource" Tag="Ps5" MinHeight="64" Margin="{t:Sp '0,0,0,xs'}"
+                                                  Content="{t:T 'The PS5 (second account)'}" Checked="OnFrameSource"
+                                                  Description="{t:T 'CouchSubs connects to the PS5 with the second account. Sony\'s PS Remote Play can\'t be used at the same time.'}" />
+                                    <c:OptionCard x:Name="RemotePlaySourceItem" GroupName="frameSource" Tag="RemotePlayWindow" MinHeight="64" Margin="{t:Sp '0,0,0,xs'}"
+                                                  Content="{t:T 'Remote Play window on this PC'}" Checked="OnFrameSource"
+                                                  Description="{t:T 'You play in PS Remote Play or chiaki-ng on this PC; only that window is read.'}" />
+                                    <!-- Açıklaması konsola göre (Xbox'ta Xbox uygulaması/play.xbox.com), ShowFrameSource yazar. -->
+                                    <c:OptionCard x:Name="CaptureSourceItem" GroupName="frameSource" Tag="CaptureWindow" MinHeight="64"
+                                                  Content="{t:T 'Window or OBS'}" Checked="OnFrameSource" />
+                                </StackPanel>
+                                <c:Unit x:Name="RemotePlayAppPanel" Title="{t:T 'Remote Play app'}">
+                                    <ComboBox x:Name="RemotePlayAppChoice" SelectionChanged="OnRemotePlayApp">
+                                        <ComboBoxItem Content="{t:T 'Whichever is open'}" Tag="Automatic" />
+                                        <ComboBoxItem Content="{t:T 'PS Remote Play (Sony)'}" Tag="Sony" />
+                                        <ComboBoxItem Content="{t:T 'chiaki-ng'}" Tag="Chiaki" />
+                                    </ComboBox>
+                                </c:Unit>
+                                <TextBlock x:Name="WindowSourceHint" Style="{StaticResource HintText}"
+                                           Text="{t:T 'Play in PS Remote Play or chiaki-ng on this PC; CouchSubs reads only that window, so no second account is needed. Show the subtitles on the computer screen.'}" />
+                                <StackPanel x:Name="CaptureWindowPanel" Visibility="Collapsed">
+                                    <TextBlock Text="{t:T 'Open an OBS projector or game window, then select it below. Only that window is read: CouchSubs never switches to the whole desktop when it closes.'}"
+                                               Style="{StaticResource HintText}" Margin="{t:Sp '0,0,0,s'}" />
+                                    <DockPanel Margin="{t:Sp '0,0,0,s'}">
+                                        <Button Content="{t:T 'Refresh Windows'}" DockPanel.Dock="Right" Style="{StaticResource CompactButton}" VerticalAlignment="Center"
+                                                Click="OnRefreshCaptureWindows" />
+                                        <TextBlock Text="{t:T 'OBS projector or game window'}" Style="{StaticResource UnitTitleText}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <StackPanel x:Name="CaptureWindowCards" />
+                                    <ComboBox x:Name="CaptureWindowChoice" Visibility="Collapsed" SelectionChanged="OnCaptureWindowChanged" />
+                                    <TextBlock x:Name="CaptureWindowEmpty" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                               Text="{t:T 'No suitable windows found. Open OBS or the game first, then refresh.'}" />
+                                    <!-- OBS'in Program/Önizleme projektörü CouchSubs'ın OBS katmanını da içerir (OwnSubtitles). -->
+                                    <c:Callout x:Name="SourceProjectorHint" Margin="{t:Sp '0,s,0,0'}" Visibility="Collapsed"
+                                               Text="{t:T 'If you use the CouchSubs OBS overlay, select the Source Projector of your capture card source as the video source: in OBS, right-click the source › Open Source Projector › New window. The Program and Preview projectors also contain CouchSubs\' own subtitles.'}" />
+                                </StackPanel>
+                                <!-- Kurulu olanlar "Kurulu", olmayanlar resmi indirme sayfasına giden düğmeyle (ikisi de denenebilir). -->
+                                <Grid x:Name="SonyInstallRow">
+                                    <TextBlock Text="{t:T 'PS Remote Play (Sony)'}" Style="{StaticResource UnitTitleText}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SonyInstalledText" Style="{StaticResource HintText}" Text="{t:T 'Installed'}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <Button x:Name="SonyDownloadButton" Content="{t:T 'Download PS Remote Play'}" Style="{StaticResource CompactButton}" HorizontalAlignment="Right" Click="OnDownloadSony" />
+                                </Grid>
+                                <Grid x:Name="ChiakiInstallRow">
+                                    <TextBlock Text="{t:T 'chiaki-ng'}" Style="{StaticResource UnitTitleText}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="ChiakiInstalledText" Style="{StaticResource HintText}" Text="{t:T 'Installed'}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <Button x:Name="ChiakiDownloadButton" Content="{t:T 'Download chiaki-ng'}" Style="{StaticResource CompactButton}" HorizontalAlignment="Right" Click="OnDownloadChiaki" />
+                                </Grid>
+                                <!-- PS5 seçili ama ikinci hesap ya da PS5 eşleşmesi yok: sihirbazı ikinci hesap adımından açar. -->
+                                <c:Callout x:Name="Ps5LinkPanel" Text="{t:T 'The PS5 is not linked yet. Sign in with the second account and pair the PS5.'}">
+                                    <Button Content="{t:T 'Link account'}" Style="{StaticResource CompactButton}" HorizontalAlignment="Left" Margin="{t:Sp '0,s,0,0'}" Click="OnLinkPs5" />
+                                </c:Callout>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <c:Card x:Name="XboxPictureSourceCard" Title="Xbox" Visibility="Collapsed">
+                            <c:SwitchRow x:Name="XboxAudioOnComputer" Content="{t:T 'Play Xbox sound on this computer'}"
+                                         Description="{t:T 'While Xbox Remote Play is running, the Xbox mutes the TV and sends game sound only to this computer (an Xbox limitation). If you turn this off, the game has no sound. To hear it from the TV or speakers, set the sound output of this computer to them.'}"
+                                         Checked="OnXboxAudioOnComputer" Unchecked="OnXboxAudioOnComputer" Divider="False" />
+                        </c:Card>
+                    </c:SpacedStack>
+                    <c:SpacedStack Gap="l">
+                        <c:Card x:Name="PasscodeTab" Title="{t:T 'PS5 Login Passcode'}">
+                            <c:SpacedStack>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="{t:T 'Only needed if the second account has a login passcode on the PS5. CouchSubs enters it when the PS5 asks. It is stored encrypted on this PC.'}" />
+                                <StackPanel>
+                                    <Grid x:Name="NewPasscode">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <PasswordBox x:Name="PasscodeBox" MaxLength="4" />
+                                        <Button Grid.Column="1" Content="{t:T 'Save'}" Margin="{t:Sp 's,0,0,0'}" Click="OnPasscodeSave" />
+                                    </Grid>
+                                    <DockPanel x:Name="SavedPasscode" LastChildFill="False">
+                                        <TextBlock Text="{t:T 'Passcode saved.'}" Style="{StaticResource DoneText}" VerticalAlignment="Center" />
+                                        <Button DockPanel.Dock="Right" Content="{t:T 'Remove passcode'}" Style="{StaticResource CompactButton}" Click="OnPasscodeRemove" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="PasscodeError" Style="{StaticResource ErrorText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                               Text="{t:T 'Enter the 4-digit passcode.'}" Visibility="Collapsed" />
+                                </StackPanel>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <!-- TV durumu: bağlıyken "Bağlı", koptuysa bir dakika "Yeniden bağlanılıyor…" (TV alındısı), sonra bekleniyor. -->
+                        <c:Card Title="TV" Visibility="{Binding ShowsOnTv, Converter={StaticResource VisibleIf}}">
+                            <c:SpacedStack>
+                                <!-- Perde TV kartı: simge karesi, ad + mono "Marka · adres", sağda "Eşli" hapı (bağlıyken yeşil, kart
+                                     amber kenarlı); altında durum cümlesi. -->
+                                <StackPanel>
+                                    <ContentControl x:Name="TvCardHost" Focusable="False" />
+                                    <StackPanel Orientation="Horizontal" Margin="{t:Sp '0,s,0,0'}">
+                                        <Ellipse x:Name="TvStatusDot" Width="8" Height="8" VerticalAlignment="Center" Margin="{t:Sp '0,0,xs,0'}" />
+                                        <TextBlock Text="{Binding TvStatusText}" Style="{StaticResource HintText}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <!-- Süren iş (kendiliğinden başlayan TV uygulaması güncellemesi dahil) ve hangi adımda olunduğu;
+                                         biten işin kısa süre görünen sonucu ya da açık hata (Mac ile aynı). -->
+                                    <StackPanel x:Name="TvProgressPanel" Orientation="Horizontal" Margin="{t:Sp '0,xs,0,0'}" Visibility="Collapsed">
+                                        <c:BarsLoader VerticalAlignment="Center" Margin="{t:Sp '0,0,xs,0'}" />
+                                        <TextBlock x:Name="TvProgressText" Style="{StaticResource HintText}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="TvStepLine" Style="{StaticResource HintText}" TextWrapping="Wrap" Visibility="Collapsed" />
+                                    <TextBlock x:Name="TvOutcomeOk" Foreground="{DynamicResource successBrush}" Margin="{t:Sp '0,xs,0,0'}" Visibility="Collapsed" />
+                                    <c:Callout x:Name="TvOutcomeError" Tone="Attention" Margin="{t:Sp '0,xs,0,0'}" Visibility="Collapsed" />
+                                </StackPanel>
+                                <!-- Düğmeler TV'nin durumuna göre: eşli değilse "TV'yi Eşleştir", eşli ama TV uygulaması bağlı değilse
+                                     "TV'de CouchSubs'ı Aç", bağlıyken eşleştirme düğmesi yok. -->
+                                <WrapPanel>
+                                    <Button x:Name="TestTvButton" Content="{t:T 'Send Test Subtitle'}" Margin="{t:Sp '0,0,xs,xs'}" Click="OnTest" />
+                                    <Button x:Name="PairTvButton" Content="{t:T 'Pair the TV'}" Margin="{t:Sp '0,0,xs,xs'}" Click="OnPairTv" />
+                                    <Button x:Name="OpenTvAppButton" Content="{t:T 'Open CouchSubs on the TV'}" Margin="{t:Sp '0,0,xs,xs'}" Click="OnOpenTvApp" />
+                                </WrapPanel>
+                                <!-- Eşli TV her zaman değiştirilebilir ve kaldırılabilir (Mac/iPhone/Android ile aynı). -->
+                                <WrapPanel x:Name="PairedTvActions" Visibility="{Binding HasTv, Converter={StaticResource VisibleIf}}">
+                                    <Button Content="{t:T 'Change the TV'}" Margin="{t:Sp '0,0,xs,xs'}" Click="OnChangeTv" />
+                                    <Button Content="{t:T 'Remove Pairing'}" Margin="{t:Sp '0,0,0,xs'}" Click="OnRemoveTvPairing" />
+                                </WrapPanel>
+                                <!-- "TV'yi Eşleştir" ya da "Deneme Altyazısı Gönder" TV'ye ulaşamadı: ne olduğu ve iki çözüm. -->
+                                <c:SpacedStack x:Name="TvUnreachablePanel" Gap="xs" Visibility="Collapsed">
+                                    <c:Callout x:Name="TvUnreachableBox" Tone="Attention" />
+                                    <WrapPanel>
+                                        <Button Content="{t:T 'Search for the TV Again'}" Margin="{t:Sp '0,0,xs,xs'}" Click="OnSearchTvAgain" />
+                                        <Button Content="{t:T 'Enter IP Address'}" Margin="{t:Sp '0,0,0,xs'}" Click="OnEnterTvAddress" />
+                                    </WrapPanel>
+                                    <Grid x:Name="TvAddressPanel" Visibility="Collapsed">
+                                        <TextBox x:Name="TvAddress" FontFamily="{StaticResource MonoFont}" Padding="{t:Sp 'm,0,xxl,0'}" KeyDown="OnTvAddressKey"
+                                                 ToolTip="{t:T 'IP address, e.g. 192.168.1.20'}" />
+                                        <Button Content="{t:T 'Add'}" Style="{StaticResource CompactButton}" HorizontalAlignment="Right"
+                                                VerticalAlignment="Center" Margin="{t:Sp '0,0,xs,0'}" Click="OnUseTvAddress" />
+                                    </Grid>
+                                </c:SpacedStack>
+                                <c:Callout x:Name="LegacyTvWarning" Text="{t:T 'The TV app is old. Update it.'}" Visibility="Collapsed" />
+                            </c:SpacedStack>
+                        </c:Card>
+                        <!-- TV uygulamasının kurulum/durum kartları; yapılacak bir şey yoksa kendisi gizlenir (karta sarılmaz). -->
+                        <s:TvAppCard Shown="{Binding ShowsOnTv}" />
+                        <!-- TV girişi: kurulumda seçilen HDMI; değişince TV uygulaması o girişi açar (style.hdmiInput). -->
+                        <c:Card x:Name="HdmiCard" Title="{t:T 'TV input (HDMI)'}" Visibility="Collapsed">
+                            <Border Style="{StaticResource SegmentGroup}">
+                                <UniformGrid Rows="1">
+                                    <RadioButton x:Name="Hdmi1" Content="HDMI 1" Tag="1" GroupName="hdmi" Style="{StaticResource SegmentButton}" Checked="OnHdmiInput" />
+                                    <RadioButton x:Name="Hdmi2" Content="HDMI 2" Tag="2" GroupName="hdmi" Style="{StaticResource SegmentButton}" Checked="OnHdmiInput" />
+                                    <RadioButton x:Name="Hdmi3" Content="HDMI 3" Tag="3" GroupName="hdmi" Style="{StaticResource SegmentButton}" Checked="OnHdmiInput" />
+                                    <RadioButton x:Name="Hdmi4" Content="HDMI 4" Tag="4" GroupName="hdmi" Style="{StaticResource SegmentButton}" Checked="OnHdmiInput" />
+                                </UniformGrid>
+                            </Border>
+                        </c:Card>
+                        <!-- Yayın (OBS): tarayıcı kaynağı adresleri ve şeffaflık tanımayan yayın programları için düz zeminli pencere. -->
+                        <c:Card Title="{t:T 'Stream (OBS)'}">
+                            <c:SpacedStack>
+                                <TextBlock Style="{StaticResource HintText}" Text="{t:T 'Add the subtitles to your stream as a browser source.'}" />
+                                <!-- Üç paragraf ve iki adres art arda okunmuyordu (#1617; Mac OBSCard ile aynı): kısa numaralı adımlar,
+                                     adres ikinci adımın altında; ağ adresi kendi biriminde. -->
+                                <c:SpacedStack Gap="s">
+                                    <c:NumberedRow Number="1" Margin="0" Text="{t:T 'In OBS add a Browser source.'}" />
+                                    <c:NumberedRow Number="2" Margin="0" Text="{t:T 'Paste this address into it and set the width to 1920 and the height to 1080.'}" />
+                                    <c:CopyField x:Name="ObsAddress" />
+                                    <c:NumberedRow Number="3" Margin="0" Text="{t:T 'Start the translation: the Turkish subtitles appear over the game on your screen and on the stream.'}" />
+                                </c:SpacedStack>
+                                <c:Unit x:Name="NetworkObsPanel" Title="{t:T 'Other Address'}"
+                                        Hint="{t:T 'If OBS runs on another computer or your streaming app does not accept localhost (TikTok LIVE Studio, for example), use this address with the computer\'s network address.'}">
+                                    <c:CopyField x:Name="NetworkObsAddress" />
+                                </c:Unit>
+                                <TextBlock x:Name="NoNetworkObsHint" Style="{StaticResource HintText}" Visibility="Collapsed"
+                                           Text="{t:T 'If OBS runs on another computer, use the network address of this PC instead of localhost. The overlay only shows subtitles while the translation is running.'}" />
+                                <c:Unit Title="{t:T 'Stream window'}"
+                                        Hint="{t:T 'For streaming apps without a transparent browser source (TikTok LIVE Studio, Streamlabs and others): open the stream window, add it with Window capture (the window is called CouchSubs Stream) and remove its background with a Chroma key filter.'}">
+                                    <ComboBox x:Name="StreamBackgroundChoice" SelectionChanged="OnStreamBackground">
+                                        <ComboBoxItem Content="{t:T 'Green'}" Tag="Green" />
+                                        <ComboBoxItem Content="{t:T 'Black'}" Tag="Black" />
+                                        <ComboBoxItem Content="{t:T 'Magenta'}" Tag="Magenta" />
+                                    </ComboBox>
+                                </c:Unit>
+                                <c:Unit Hint="{t:T 'Keep the window open and uncovered while streaming. Subtitles appear in it while the translation is running, even when they are shown only on the TV.'}">
+                                    <Button x:Name="StreamWindowToggle" Content="{t:T 'Open the stream window'}" HorizontalAlignment="Left" Click="OnOpenStreamWindow" />
+                                </c:Unit>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <c:Card Title="{t:T 'Show on Another Device'}">
+                            <c:SpacedStack>
+                                <TextBlock Style="{StaticResource HintText}" Text="{t:T 'Scan the QR code to open the subtitles on a tablet or phone.'}" />
+                                <local:SecondScreenPanel x:Name="SecondScreenCard" />
+                            </c:SpacedStack>
+                        </c:Card>
+                    </c:SpacedStack>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── 5 · Uygulama ───── -->
+            <TabItem x:Name="AppPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <c:SpacedStack Gap="l">
+                        <c:Card Title="{t:T 'Theme'}">
+                            <StackPanel>
+                                <Border Style="{StaticResource SegmentGroup}">
+                                    <UniformGrid Rows="1">
+                                        <RadioButton x:Name="AppearanceDark" Style="{StaticResource SegmentButton}" Content="{t:T 'Dark'}" Tag="Dark" Checked="OnAppearance" />
+                                        <RadioButton x:Name="AppearanceLight" Style="{StaticResource SegmentButton}" Content="{t:T 'Light'}" Tag="Light" Checked="OnAppearance" />
+                                        <RadioButton x:Name="AppearanceSystem" Style="{StaticResource SegmentButton}" Content="{t:T 'System'}" Tag="System" Checked="OnAppearance" />
+                                    </UniformGrid>
+                                </Border>
+                                <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" Text="{t:T 'The colors of the app\'s screens.'}" />
+                            </StackPanel>
+                        </c:Card>
+                        <!-- "Ekranı Karart" (#1584): görüntü ilk geldiğinde bu ekran kendiliğinden kararır (Mac, iPhone, Android ile aynı). -->
+                        <c:Card Title="{t:T 'Screen'}">
+                            <c:SwitchRow x:Name="DimScreenOnStart" Content="{t:T 'Dim the Screen When Translation Starts'}"
+                                         Description="{t:T 'Translation keeps running on a black screen: it saves battery and doesn\'t light up a dark room. Touch the screen, click or press a key to bring it back.'}"
+                                         Checked="OnDimScreenOnStart" Unchecked="OnDimScreenOnStart" />
+                        </c:Card>
+                        <!-- Gizlilik: ortak havuz ve kullanım verisi (telefonlardaki aynı ad ve açıklama; ölçüm yoksa gizli). -->
+                        <c:Card Title="{t:T 'Privacy'}">
+                            <c:SpacedStack>
+                                <c:SwitchRow x:Name="SharePool" Content="{t:T 'Send the English subtitles read to the shared pool'}"
+                                             Description="{t:T 'Only the game\'s English text is sent, anonymously. It is used to make better Turkish translations for everyone.'}"
+                                             Checked="OnSharePool" Unchecked="OnSharePool" Visibility="Collapsed" />
+                                <TextBlock Style="{StaticResource HintText}" TextWrapping="Wrap"
+                                           Text="AçıkAkış kullanım verisi toplamaz ve okunan altyazıları hiçbir sunucuya göndermez. Yalnızca sizin seçtiğiniz çevrimiçi çeviri hizmetine (Gemini, DeepL…) çevrilecek satırlar gider." />
+                                <StackPanel x:Name="UsageDataRow">
+                                    <c:SwitchRow x:Name="UsageData" Content="{t:T 'Usage data'}" Description="{t:T 'Error and usage statistics'}"
+                                                 Checked="OnUsageData" Unchecked="OnUsageData" />
+                                </StackPanel>
+                                <Button Style="{StaticResource InfoRowButton}" Tag="https://github.com/yorulmazsinan/couchsubs" Click="OnOpenLink" Visibility="Collapsed">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'Data and Privacy'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock Text="{t:T 'How CouchSubs uses your data.'}" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <!-- Deneme modu: konsol olmadan örnek görüntülerle çeviri (Mac'teki DemoModeCard). -->
+                        <local:DemoModeCard />
+                    </c:SpacedStack>
+                    <c:SpacedStack Gap="l">
+                        <c:Card>
+                            <StackPanel>
+                                <Button Style="{StaticResource InfoRowButton}" Tag="https://github.com/yorulmazsinan/couchsubs" Click="OnOpenLink" Visibility="Collapsed">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'Help'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock Text="{t:T 'Answers to common questions on the CouchSubs site.'}" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource InfoRowButton}" Click="OnAbout">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'About CouchSubs'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock x:Name="InstalledVersion" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource InfoRowButton}" Click="OnSendLog" Visibility="Collapsed">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'Send Log'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock Text="{t:T 'Sends this session\'s log so a problem can be looked into; you get a code to share.'}" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource InfoRowButton}" Tag="Advanced" Click="OnOpenPage">
+                                    <StackPanel Margin="{t:Sp '0,s'}">
+                                        <TextBlock Text="{t:T 'Advanced'}" Style="{StaticResource UnitTitleText}" />
+                                        <TextBlock Text="{t:T 'Wait times, reading and technical settings.'}" Style="{StaticResource HintText}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </c:Card>
+                        <c:Card Title="{t:T 'Set Up Again'}">
+                            <c:Unit Hint="{t:T 'Go through the setup steps again; your settings are kept.'}">
+                                <Button Content="{t:T 'Set Up Again…'}" Style="{StaticResource DangerButton}" HorizontalAlignment="Left" Click="OnReset" />
+                            </c:Unit>
+                        </c:Card>
+                    </c:SpacedStack>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── Uygulama › Gelişmiş ───── -->
+            <TabItem x:Name="AdvancedPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                <c:SpacedStack Gap="l">
+                    <c:SpacedStack Gap="l">
+                        <!-- Çeviri: bekleme süreleri (Çeviri › Hız'ın ayrıntısı), ek talimat, ücretli Gemini, ücretsiz çevirinin aygıtı. -->
+                        <c:Card Title="{t:T 'Translation'}">
+                            <c:SpacedStack>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="{t:T 'These waits only delay lines that were read badly; most lines are shown without waiting. A shorter wait shows those lines sooner but lets more wrong translations through.'}" />
+                                <!-- Kaydırıcı birimi: başlık solda, değer sağda (mono); çubuk altta; açıklama en altta. -->
+                                <StackPanel>
+                                    <DockPanel Margin="{t:Sp '0,0,0,unitTitle'}">
+                                        <TextBlock x:Name="MisreadWaitValue" DockPanel.Dock="Right" Style="{StaticResource SliderValueText}" />
+                                        <TextBlock Text="{t:T 'Wait for a Misread Line'}" Style="{StaticResource UnitTitleText}" />
+                                    </DockPanel>
+                                    <Slider x:Name="MisreadWait" Minimum="0" Maximum="1" TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                            IsMoveToPointEnabled="True" ValueChanged="OnMisreadWait" />
+                                    <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                               Text="{t:T 'When a line is read with words that are not in the dictionary, a better reading is awaited for at most this long. Measured in GTA V, translations from misread lines compared with 0 s: 0.2 s → 77%, 0.4 s → 49%, 0.6 s → 41%, 0.8 s (recommended) → 34%, 1.0 s → 31%.'}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <DockPanel Margin="{t:Sp '0,0,0,unitTitle'}">
+                                        <TextBlock x:Name="PartialWaitValue" DockPanel.Dock="Right" Style="{StaticResource SliderValueText}" />
+                                        <TextBlock Text="{t:T 'Wait for a half-read line'}" Style="{StaticResource UnitTitleText}" />
+                                    </DockPanel>
+                                    <Slider x:Name="PartialWait" Minimum="0" Maximum="1" TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                            IsMoveToPointEnabled="True" ValueChanged="OnPartialWait" />
+                                    <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                               Text="{t:T 'When a line looks cut off (no sentence ending, such as a mission text with a colored word), the full line is awaited for at most this long. Its effect is small: at 0 s a few more lines arrive cut off. Recommended: 0.3 s.'}" />
+                                </StackPanel>
+                                <!-- Ek talimat (#306): yapay zekâ çevirmeninin talimatının sonuna eklenir; alandan çıkınca kaydedilir. -->
+                                <c:Unit x:Name="InstructionPanel" Title="{t:T 'Extra instruction'}"
+                                        Hint="{t:T 'Added to the end of the AI translator\'s instructions (up to 1000 characters). Leave it empty if you don\'t need it.'}">
+                                    <Grid>
+                                        <TextBox x:Name="Instruction" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="160"
+                                                 VerticalScrollBarVisibility="Auto" MaxLength="1000"
+                                                 LostFocus="OnInstructionChanged" TextChanged="OnInstructionTyped" />
+                                        <TextBlock x:Name="InstructionPlaceholder" Style="{StaticResource HintText}" IsHitTestVisible="False"
+                                                   Margin="{t:Sp 'm,s,m,0'}"
+                                                   Text="{t:T 'Example: Translate swear words without softening them.'}" />
+                                    </Grid>
+                                </c:Unit>
+                                <c:SwitchRow x:Name="GeminiPaidTier" Content="{t:T 'I use a paid Gemini API key'}"
+                                             Description="{t:T 'Paid API keys may incur charges. Google still enforces quotas.'}"
+                                             Checked="OnGeminiPaidTier" Unchecked="OnGeminiPaidTier" />
+                                <c:Unit Title="{t:T 'Free translation device'}">
+                                    <StackPanel>
+                                        <ComboBox x:Name="TranslationDeviceChoice" SelectionChanged="OnTranslationDevice">
+                                            <ComboBoxItem Content="{t:T 'CPU (default)'}" Tag="Cpu" />
+                                            <ComboBoxItem Content="{t:T 'GPU (Beta) · NVIDIA CUDA'}" Tag="Gpu" />
+                                        </ComboBox>
+                                        <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                                   Text="{t:T 'CPU works on every computer. GPU needs a compatible NVIDIA card; the first time you choose it, CouchSubs downloads about 565 MB of CUDA files from NVIDIA (about 790 MB on disk). If unavailable, CouchSubs uses CPU.'}" />
+                                        <TextBlock Style="{StaticResource ErrorText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                                   Visibility="{Binding GpuFallbackWarning, Converter={StaticResource VisibleIf}}"
+                                                   Text="{t:T 'GPU could not be used; free translation is running on CPU.'}" />
+                                    </StackPanel>
+                                </c:Unit>
+                                <c:Unit x:Name="CpuThreadPanel" Title="{t:T 'CPU translation threads'}" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <ComboBox x:Name="CpuThreadChoice" SelectionChanged="OnCpuThreads" />
+                                        <TextBlock x:Name="CpuThreadWarning" Style="{StaticResource ErrorText}" Margin="{t:Sp '0,unitHint,0,0'}" Visibility="Collapsed"
+                                                   Text="{t:T 'This uses most of your CPU threads and may slow down the game.'}" />
+                                    </StackPanel>
+                                </c:Unit>
+                            </c:SpacedStack>
+                        </c:Card>
+                        <local:FirewallSettingsCard x:Name="FirewallSettings" />
+                    </c:SpacedStack>
+                    <c:SpacedStack Gap="l">
+                        <!-- Okuma: yazı tanıma, sık okuma, ekran yazılarının ayrı görünüşü ve menülerde yanına yazma, ortada tut, serbest alan sonucu. -->
+                        <c:Card Title="{t:T 'Reading'}">
+                            <c:SpacedStack>
+                                <!-- Yazı tanıma: Windows'unki ya da gelişmiş (PP-OCRv6, PaddleOcrReader). -->
+                                <c:Unit x:Name="OcrEnginePanel" Title="{t:T 'Text recognition'}">
+                                    <StackPanel>
+                                        <ComboBox x:Name="OcrEngineChoice" SelectionChanged="OnOcrEngine">
+                                            <ComboBoxItem Content="{t:T 'Windows (default)'}" Tag="Windows" />
+                                            <ComboBoxItem Content="{t:T 'Advanced · reads bright scenes better'}" Tag="Advanced" />
+                                        </ComboBox>
+                                        <TextBlock Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}"
+                                                   Text="{t:T 'Advanced recognition reads white subtitles on bright scenes (sky, snow, daylight) much better. It runs on your graphics card, or on the CPU when there is none, and uses more of it than the Windows recognition. The model is downloaded once (31 MB).'}" />
+                                        <StackPanel x:Name="AdvancedOcrDownload" Margin="{t:Sp '0,s,0,0'}" Visibility="Collapsed">
+                                            <Button x:Name="AdvancedOcrDownloadButton" Content="{t:T 'Download the model'}" Style="{StaticResource PrimaryButton}"
+                                                    HorizontalAlignment="Left" Click="OnDownloadAdvancedOcr" />
+                                            <ProgressBar x:Name="AdvancedOcrProgress" Maximum="1" Margin="{t:Sp '0,s,0,0'}" Visibility="Collapsed" />
+                                            <TextBlock x:Name="AdvancedOcrProgressText" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" Visibility="Collapsed" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="AdvancedOcrError" Style="{StaticResource ErrorText}" Margin="{t:Sp '0,unitHint,0,0'}" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </c:Unit>
+                                <c:SwitchRow x:Name="FastSubtitleDetection" Content="{t:T 'Check Unchanged Subtitle Areas More Often'}"
+                                             Description="{t:T 'When the subtitle area looks unchanged, read it again after 2 frames instead of 20. Uses more CPU.'}"
+                                             Checked="OnFastSubtitleDetection" Unchecked="OnFastSubtitleDetection" />
+                                <c:SwitchRow x:Name="ScreenTextBeside" Content="{t:T 'Write the translation beside menu text'}"
+                                             Description="{t:T 'Menus keep their English text and the Turkish is written next to it.'}"
+                                             Checked="OnScreenTextBeside" Unchecked="OnScreenTextBeside" />
+                                <c:SwitchRow x:Name="SetTextApart" Content="{t:T 'Set On-Screen Text Apart from Subtitles'}"
+                                             Description="{t:T 'On-screen text keeps its own colours and place, and never looks like the subtitle box.'}"
+                                             Checked="OnSetTextApart" Unchecked="OnSetTextApart" />
+                                <!-- Ortada tut: kenar çekilince karşı kenar da oynar; sola yaslı ya da köşedeki altyazıda kapatılır -->
+                                <c:SwitchRow x:Name="KeepCentered" Content="{t:T 'Keep centered'}"
+                                             Description="{t:T 'Resizing the reading area moves both edges, so it stays centered.'}"
+                                             Checked="OnKeepCentered" Unchecked="OnKeepCentered" />
+                                <c:Unit Title="{t:T 'Free area result'}" Hint="{t:T 'Where the translation of a free area you select is shown.'}">
+                                    <Border Style="{StaticResource SegmentGroup}">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton x:Name="FreeTv" Content="{t:T 'On the TV'}" GroupName="freeTarget" Style="{StaticResource SegmentButton}" Checked="OnFreeTarget" Tag="Tv" />
+                                            <RadioButton x:Name="FreePc" Content="{t:T 'On the PC'}" GroupName="freeTarget" Style="{StaticResource SegmentButton}" Checked="OnFreeTarget" Tag="Pc" />
+                                            <RadioButton x:Name="FreeBoth" Content="{t:T 'On both'}" GroupName="freeTarget" Style="{StaticResource SegmentButton}" Checked="OnFreeTarget" Tag="Both" />
+                                        </UniformGrid>
+                                    </Border>
+                                </c:Unit>
+                                <c:SwitchRow x:Name="XboxLegacyFrameRate" Content="{t:T 'Restore the old Xbox frame rate'}"
+                                             Description="{t:T 'On: read an Xbox frame every 200 ms to use less CPU. Off (default): every 66 ms for faster subtitles.'}"
+                                             Checked="OnXboxLegacyFrameRate" Unchecked="OnXboxLegacyFrameRate" Divider="False" />
+                            </c:SpacedStack>
+                        </c:Card>
+                        <!-- Altyazı ve TV: zemin bandı, önceki satırlar, Android TV görüntü modu, geçiş animasyonları, erişim anahtarı. -->
+                        <c:Card Title="{t:T 'Subtitles'}">
+                            <c:SpacedStack>
+                                <c:Unit Title="{t:T 'Background area'}"
+                                        Hint="{t:T 'A full-width band also covers the sides of the English subtitle.'}">
+                                    <ComboBox x:Name="BackgroundShape" SelectionChanged="OnBackgroundShape">
+                                        <ComboBoxItem Content="{t:T 'Fit the text'}" Tag="Fit" />
+                                        <ComboBoxItem Content="{t:T 'Full-width band'}" Tag="Band" />
+                                    </ComboBox>
+                                </c:Unit>
+                                <c:SwitchRow x:Name="StackPrevious" Content="{t:T 'Keep previous lines above in fast dialogue'}"
+                                             Description="{t:T 'When off, each new line replaces the previous one.'}"
+                                             Checked="OnStackPrevious" Unchecked="OnStackPrevious" />
+                                <!-- Yalnız Android TV: bazı TV'lerde (ör. TCL) uygulama içindeki PS5 görüntüsü siyah kalıyor. -->
+                                <c:Unit x:Name="DisplayModePanel" Title="{t:T 'Picture mode'}" Visibility="Collapsed"
+                                        Hint="{t:T 'Automatic uses Overlay whenever the TV app allows it: the TV shows the PS5 on its own HDMI input and the subtitles appear on top. On some TVs the picture stays black inside the CouchSubs TV app. To show the PS5 inside the CouchSubs TV app instead, choose Inside the app; the TV app then never switches to Overlay by itself: if no picture arrives, it reopens the HDMI input and lists the inputs, and you can choose Overlay there. With Overlay the TV also keeps its picture mode, Game mode and HDR. The TV app from Google Play has no Overlay mode: there Automatic stays inside the app, and the TV says so on screen if Overlay is chosen.'}">
+                                    <ComboBox x:Name="DisplayMode" SelectionChanged="OnDisplayMode">
+                                        <ComboBoxItem Content="{t:T 'Automatic (recommended)'}" Tag="Auto" />
+                                        <ComboBoxItem Content="{t:T 'Inside the app'}" Tag="InAppOnly" />
+                                        <ComboBoxItem Content="{t:T 'Overlay (for a black screen)'}" Tag="Overlay" />
+                                    </ComboBox>
+                                </c:Unit>
+                                <!-- Katmanda TV resmi büyütüyor mu (Mac OverlayZoomPicker): bilinince örtü İngilizce satır boyunda. -->
+                                <c:Unit x:Name="OverlayZoomPanel" Title="{t:T 'Does the TV zoom the picture?'}" Visibility="Collapsed"
+                                        Hint="{t:T 'Overlay only. Some TVs slightly enlarge the PS5 picture on their own HDMI input, which moves the English subtitle. Test on TV makes the cover see-through for a minute and frames the subtitle: if the English fits the red frame, choose No; if it fits the green one, choose Yes. With Not sure the cover hides both places and is taller.'}">
+                                    <StackPanel>
+                                        <ComboBox x:Name="OverlayZoom" SelectionChanged="OnOverlayZoom">
+                                            <ComboBoxItem Content="{t:T 'Not sure'}" Tag="Auto" />
+                                            <ComboBoxItem Content="{t:T 'No, it doesn\'t zoom'}" Tag="None" />
+                                            <ComboBoxItem Content="{t:T 'Yes, it zooms'}" Tag="Zoomed" />
+                                        </ComboBox>
+                                        <Button Content="{t:T 'Test on TV'}" Style="{StaticResource CompactButton}" HorizontalAlignment="Left"
+                                                Margin="{t:Sp '0,s,0,0'}" Click="OnZoomTest" />
+                                    </StackPanel>
+                                </c:Unit>
+                                <c:SwitchRow x:Name="TransitionAnimations" Content="{t:T 'Transition Animations'}" Description="{t:T 'When off, only a short fade is used.'}"
+                                             Checked="OnTransitionAnimations" Unchecked="OnTransitionAnimations" />
+                                <c:Unit Hint="{t:T 'Makes new OBS and second-screen addresses; the old addresses stop working.'}">
+                                    <Button Content="{t:T 'Renew access key'}" HorizontalAlignment="Left" Click="OnRenewAccessKey" />
+                                </c:Unit>
+                            </c:SpacedStack>
+                        </c:Card>
+                    </c:SpacedStack>
+                </c:SpacedStack>
+                    <!-- Tek varsayılana dön (SettingsChoices.RestoringAdvancedDefaults): yalnız bu sayfadaki ortak teknik ayarlar. -->
+                    <c:Card>
+                        <c:Unit Hint="{t:T 'The wait times and reading settings go back to their defaults; everything else stays as it is.'}">
+                            <Button Content="{t:T 'Restore Advanced Defaults'}" HorizontalAlignment="Left" Click="OnAdvancedDefaults" />
+                        </c:Unit>
+                    </c:Card>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── Çeviri › Paketler ───── -->
+            <TabItem x:Name="PacksPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <DockPanel>
+                        <c:Chip x:Name="PacksPill" DockPanel.Dock="Right" Tone="Amber" VerticalAlignment="Top" Margin="{t:Sp 's,0,0,0'}" Visibility="Collapsed" />
+                        <TextBlock Style="{StaticResource SecondaryText}"
+                                   Text="{t:T 'Ready-made Turkish translations for some games. A line found in a pack appears at once, without the translation engine.'}" />
+                    </DockPanel>
+                    <c:SpacedStack Orientation="Horizontal" Gap="s">
+                        <Button x:Name="ImportPack" Content="{t:T 'Import pack…'}" Click="OnImportPack" />
+                        <!-- Telefonlardaki "Paketleri şimdi güncelle": beklerken düğme "Güncelleniyor…", sonuç iletide. -->
+                        <Button x:Name="UpdatePacks" Content="{t:T 'Update the packs now'}" Click="OnUpdatePacks" />
+                        <c:BarsLoader x:Name="UpdatePacksProgress" VerticalAlignment="Center" Visibility="Collapsed" />
+                        <TextBlock x:Name="UpdatePacksStatus" Text="{t:T 'Updating the packs…'}" Style="{StaticResource HintText}"
+                                   VerticalAlignment="Center" Visibility="Collapsed" />
+                    </c:SpacedStack>
+                    <!-- Kapak rafı (Perde): her paket 3:4 kapak + satır sayısı; oynanan oyunun kapağı amber halka ve kapak
+                         ışımasıyla. Tıklayınca kapak seçilir, sağ tıkta seç/kaldır. -->
+                    <ItemsControl x:Name="PackList" Margin="{t:Sp 'xxs,0,0,0'}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel VerticalAlignment="Top" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── Çeviri › Türkçe Seslendirme ───── -->
+            <TabItem x:Name="DubbingPage">
+                <StackPanel Margin="{t:Sp '0,0,0,l'}">
+                    <local:DubbingCard x:Name="Dubbing" />
+                </StackPanel>
+            </TabItem>
+
+            <!-- ───── Okuma › Ek Alanlar: okuma alanı kartı buraya taşınır, alan sekmeleri ve "Ek alan ekle" görünür ───── -->
+            <TabItem x:Name="ExtraAreasPage">
+                <Border x:Name="ExtraAreasHost" Margin="{t:Sp '0,0,0,l'}" />
+            </TabItem>
+
+            <!-- ───── Okuma › Oyun Profilleri ───── -->
+            <TabItem x:Name="GameProfilesPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <!-- Oyuna göre alanlar: alanlar oynanan oyuna kaydedilir, o oyun yeniden oynanınca kendiliğinden gelir -->
+                    <c:Card Title="{t:T 'Areas for this game'}" VerticalAlignment="Top">
+                        <c:SpacedStack>
+                            <StackPanel>
+                                <TextBlock x:Name="AreaProfileText" Foreground="{DynamicResource textPrimaryBrush}" />
+                                <TextBlock x:Name="AreaProfileHint" Style="{StaticResource HintText}" Margin="{t:Sp '0,titleBody,0,0'}" />
+                            </StackPanel>
+                            <c:SpacedStack x:Name="AreaProfileButtons" Orientation="Horizontal" Gap="xs">
+                                <Button x:Name="AreaProfileSave" Style="{StaticResource CompactButton}" Click="OnSaveAreaProfile" />
+                                <Button x:Name="AreaProfileDelete" Content="{t:T 'Delete profile'}" Style="{StaticResource CompactButton}" Click="OnDeleteAreaProfile" />
+                            </c:SpacedStack>
+                        </c:SpacedStack>
+                    </c:Card>
+                    <!-- Oyun profilleri: her oyunun kendi alanları; listede olmayan oyun adı yazılarak eklenir -->
+                    <c:Card Title="{t:T 'Game profiles'}" VerticalAlignment="Top">
+                        <c:SpacedStack>
+                            <!-- Metin kodda verilir (kesme işareti biçimlendirme ifadesine sığmıyor). -->
+                            <TextBlock x:Name="GameProfilesHint" Style="{StaticResource HintText}" />
+                            <StackPanel x:Name="GameProfileList" />
+                            <c:Unit x:Name="GameProfileEditor" Title="{t:T 'Game name'}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBox x:Name="GameProfileName" KeyDown="OnGameProfileNameKey" />
+                                    <TextBlock x:Name="GameProfileProblem" Style="{StaticResource HintText}" Margin="{t:Sp '0,unitHint,0,0'}" Visibility="Collapsed" />
+                                    <c:SpacedStack Orientation="Horizontal" Gap="xs" Margin="{t:Sp '0,s,0,0'}">
+                                        <Button x:Name="GameProfileCommit" Style="{StaticResource CompactButton}" Click="OnCommitGameProfile" />
+                                        <Button Content="{t:T 'Cancel'}" Style="{StaticResource CompactButton}" Click="OnCancelGameProfile" />
+                                    </c:SpacedStack>
+                                </StackPanel>
+                            </c:Unit>
+                            <Button x:Name="GameProfileNew" Content="{t:T 'New game profile'}" Style="{StaticResource CompactButton}"
+                                    HorizontalAlignment="Left" Click="OnNewGameProfile" />
+                        </c:SpacedStack>
+                    </c:Card>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── Okuma › Klavye Kısayolları ───── -->
+            <TabItem x:Name="ShortcutsPage">
+                <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+                    <c:Card Title="{t:T 'Keyboard shortcuts'}">
+                        <c:SpacedStack>
+                            <TextBlock Style="{StaticResource HintText}"
+                                       Text="{t:T 'Each action has two shortcuts, so it also works on keyboards without a numeric keypad. Click a shortcut and press the new keys. Backspace removes it, Esc cancels.'}" />
+                            <Grid x:Name="ShortcutGrid">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                            </Grid>
+                            <TextBlock x:Name="ShortcutMessage" Style="{StaticResource HintText}" Visibility="Collapsed" />
+                            <TextBlock x:Name="ShortcutError" Style="{StaticResource ErrorText}" Visibility="Collapsed" />
+                            <c:Unit Hint="{t:T 'The shortcuts work only while translating, even when CouchSubs is in the background.'}">
+                                <Button Content="{t:T 'Restore defaults'}" Style="{StaticResource CompactButton}" Click="OnShortcutDefaults" HorizontalAlignment="Left" />
+                            </c:Unit>
+                        </c:SpacedStack>
+                    </c:Card>
+                    <!-- Kısayolların ne yaptığı: ekranı çevir, serbest alan, canlı çeviriyi duraklat (metinler koddan, seçili tuşlarla). -->
+                    <c:Card x:Name="ScreenCard">
+                        <c:SpacedStack>
+                            <TextBlock x:Name="ScreenHint" Style="{StaticResource HintText}" />
+                            <TextBlock x:Name="FreeAreaHint" Style="{StaticResource HintText}" />
+                            <TextBlock x:Name="PauseHint" Style="{StaticResource HintText}" />
+                            <TextBlock Style="{StaticResource HintText}"
+                                       Text="{t:T 'The shortcuts work only while translating, so the keys stay free in other apps. Keep Num Lock on for the Num keys. You can change them under Keyboard shortcuts.'}" />
+                        </c:SpacedStack>
+                    </c:Card>
+                </c:SpacedStack>
+            </TabItem>
+
+            <!-- ───── AçıkAkış · Yayın ve Oyun ───── -->
+            <TabItem x:Name="PlayPage">
+                <local:PlaySettingsPanel x:Name="PlayPanel" />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

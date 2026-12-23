@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CouchSubs.App/CouchSubs.App.csproj" />
+    <Project Path="src/CouchSubs.Core/CouchSubs.Core.csproj" />
+    <Project Path="src/CouchSubs.RemotePlay/CouchSubs.RemotePlay.csproj" />
+    <Project Path="src/CouchSubs.Shell/CouchSubs.Shell.csproj" />
+    <Project Path="src/CouchSubs.Translation/CouchSubs.Translation.csproj" />
+    <Project Path="src/CouchSubs.TvHelper/CouchSubs.TvHelper.csproj" />
+    <Project Path="src/CouchSubs.TvInstall/CouchSubs.TvInstall.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,12 @@
+--- a/lib/src/regist.c
++++ b/lib/src/regist.c
+@@ -603,6 +603,9 @@
+ 				r = bind(sock, send_addr, *send_addr_len);
+ 				memcpy(&(((struct sockaddr_in6 *)send_addr)->sin6_addr), &ip, sizeof(struct in6_addr));
+ 			}
++			// The port was cleared for bind above; without this the search went to port 0 and failed with
++			// "Regist failed to send search" (EINVAL, EADDRNOTAVAIL, WSAEADDRNOTAVAIL) instead of reaching the console.
++			set_port(send_addr, htons(REGIST_PORT));
+ 			if(r < 0)
+ 			{
+ 				CHIAKI_LOGE(regist->log, "Regist failed to bind socket, trying next address...");

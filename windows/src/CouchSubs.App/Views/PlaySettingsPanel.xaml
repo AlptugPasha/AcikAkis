@@ -1,0 +1,135 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- AçıkAkış › Ayarlar › Yayın ve Oyun: oyunu bu bilgisayarda oynama (chiaki-ng'nin yayın ayarları). Görüntü D3D11 oyun
+     penceresinde gösterilir; altyazı aynı görüntüden okunur. Metinler doğrudan Türkçe (uygulama yalnız Türkçe). -->
+<UserControl x:Class="CouchSubs.App.Views.PlaySettingsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CouchSubs.App.Controls"
+             xmlns:t="clr-namespace:CouchSubs.App.Theme">
+    <c:SpacedStack Gap="l" Margin="{t:Sp '0,0,0,l'}">
+        <c:Card Title="Oyunu Bu Bilgisayarda Oyna">
+            <c:SpacedStack>
+                <c:SwitchRow x:Name="PlayEnabled" Content="Oyun penceresini aç"
+                             Description="PS5'e bağlanınca oyun AçıkAkış'ın kendi penceresinde oynanır: görüntü, ses ve kol bu bilgisayarda. Altyazı aynı görüntüden okunur; ikinci bir Remote Play uygulaması gerekmez. Kapalıysa yalnız altyazı okunur (oyun TV'de oynanır)."
+                             Checked="OnEnabled" Unchecked="OnEnabled" />
+                <StackPanel>
+                    <TextBlock Text="Görüntü motoru" Style="{StaticResource UnitTitleText}" />
+                    <TextBlock x:Name="EngineStatus" Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="{t:Sp '0,unitHint,0,0'}" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Bağlı kollar" Style="{StaticResource UnitTitleText}" />
+                    <TextBlock x:Name="ControllerStatus" Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="{t:Sp '0,unitHint,0,0'}" />
+                </StackPanel>
+            </c:SpacedStack>
+        </c:Card>
+
+        <c:Card x:Name="QualityCard" Title="Yayın Kalitesi">
+            <c:SpacedStack>
+                <c:Unit Title="Çözünürlük" Hint="PS5 Remote Play en çok 1080p gönderir (1440p ve 4K isteğini PS5 reddeder). 4K ekranda 1080p yayın RTX Video Super Resolution ile büyütülür.">
+                    <Border Style="{StaticResource SegmentGroup}">
+                        <UniformGrid x:Name="ResolutionGroup" Rows="1">
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="360p" Tag="360" Checked="OnResolution" />
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="540p" Tag="540" Checked="OnResolution" />
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="720p" Tag="720" Checked="OnResolution" />
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="1080p" Tag="1080" Checked="OnResolution" />
+                        </UniformGrid>
+                    </Border>
+                </c:Unit>
+                <c:Unit Title="Kare hızı" Hint="60 fps daha akıcıdır; ağ zayıfsa 30 fps daha az bant genişliği ister.">
+                    <Border Style="{StaticResource SegmentGroup}">
+                        <UniformGrid x:Name="FpsGroup" Rows="1">
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="30 fps" Tag="30" Checked="OnFps" />
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="60 fps" Tag="60" Checked="OnFps" />
+                        </UniformGrid>
+                    </Border>
+                </c:Unit>
+                <c:Unit x:Name="CodecUnit" Title="Kodlayıcı" Hint="H.265 (HEVC) aynı bit hızında daha temiz görüntü verir; ekran kartınız çözüyorsa önerilir. PS4'te yalnız H.264 vardır.">
+                    <Border Style="{StaticResource SegmentGroup}">
+                        <UniformGrid x:Name="CodecGroup" Rows="1">
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="H.264" Tag="H264" Checked="OnCodec" />
+                            <RadioButton Style="{StaticResource SegmentButton}" Content="H.265 (HEVC)" Tag="H265" Checked="OnCodec" />
+                        </UniformGrid>
+                    </Border>
+                </c:Unit>
+                <StackPanel>
+                    <DockPanel Margin="{t:Sp '0,0,0,unitTitle'}">
+                        <TextBlock x:Name="BitrateValue" DockPanel.Dock="Right" Style="{StaticResource SliderValueText}" />
+                        <TextBlock Text="Bit hızı" Style="{StaticResource UnitTitleText}" />
+                    </DockPanel>
+                    <Slider x:Name="Bitrate" Minimum="0" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1"
+                            IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnBitrate" />
+                    <TextBlock Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="{t:Sp '0,unitHint,0,0'}"
+                               Text="En sola çekince otomatik: çözünürlüğe uygun değer (1080p'de 15 Mbit/sn). En çok 100 Mbit/sn. Kablolu bağlantıda yüksek değer daha net görüntü verir; Wi-Fi'da takılma olursa düşürün." />
+                </StackPanel>
+                <c:SwitchRow x:Name="AutoLower" Content="Bağlantı sık koparsa kaliteyi düşür"
+                             Description="Açıkken bağlantı 10 dakikada birkaç kez koparsa ya da çözücü yetişemezse görüntü 720p'ye iner. Kapalıyken seçtiğiniz kalite hep korunur."
+                             Checked="OnAutoLower" Unchecked="OnAutoLower" />
+            </c:SpacedStack>
+        </c:Card>
+
+        <c:Card Title="Görüntü İyileştirme">
+            <c:SpacedStack>
+                <c:Unit Title="Büyütme" Hint="Yayın ekrandan küçükse görüntü büyütülür. Otomatik: NVIDIA RTX ya da Intel kartta Video Super Resolution, öteki kartlarda Lanczos.">
+                    <ComboBox x:Name="UpscaleChoice" SelectionChanged="OnUpscale">
+                        <ComboBoxItem Content="Kapalı (doğrudan)" Tag="Off" />
+                        <ComboBoxItem Content="Otomatik (RTX VSR, yoksa Lanczos)" Tag="Auto" />
+                        <ComboBoxItem Content="Yalnız Video Super Resolution (RTX / Intel)" Tag="Vsr" />
+                        <ComboBoxItem Content="Lanczos + keskinleştirme (her kart)" Tag="Lanczos" />
+                    </ComboBox>
+                </c:Unit>
+                <StackPanel>
+                    <DockPanel Margin="{t:Sp '0,0,0,unitTitle'}">
+                        <TextBlock x:Name="SharpnessValue" DockPanel.Dock="Right" Style="{StaticResource SliderValueText}" />
+                        <TextBlock Text="Keskinlik" Style="{StaticResource UnitTitleText}" />
+                    </DockPanel>
+                    <Slider x:Name="Sharpness" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5"
+                            IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSharpness" />
+                    <TextBlock Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="{t:Sp '0,unitHint,0,0'}"
+                               Text="Görüntünün son adımında uygulanır: VSR ile büyütmede, Lanczos'ta ve ekranla aynı boyda (1080p ekranda 1080p) yayında da çalışır. Sıkıştırma karıncalanması keskinleştirilmez. %40-60 önerilir; çok yüksekte kenarlar parlar. Büyütme Kapalıyken uygulanmaz." />
+                </StackPanel>
+                <c:SwitchRow x:Name="HardwareDecode" Content="Donanımla çöz (D3D11VA)"
+                             Description="Görüntü ekran kartında çözülür: işlemci serbest kalır, gecikme azalır. Sorun olursa kapatın; işlemciyle çözülür."
+                             Checked="OnHardwareDecode" Unchecked="OnHardwareDecode" />
+                <c:SwitchRow x:Name="VSync" Content="Dikey eşitleme (VSync)"
+                             Description="Görüntüde yırtılma olmaz. Kapalıyken gecikme biraz daha azdır (ekran destekliyorsa yırtılmaya izin verilir)."
+                             Checked="OnVSync" Unchecked="OnVSync" />
+                <c:SwitchRow x:Name="ShowStats" Content="İstatistikleri göster"
+                             Description="Oyun penceresinin başlığında anlık kare hızı, bit hızı, çözücü ve büyütme yöntemi görünür."
+                             Checked="OnShowStats" Unchecked="OnShowStats" />
+            </c:SpacedStack>
+        </c:Card>
+
+        <c:Card Title="Pencere">
+            <StackPanel>
+                <c:SwitchRow x:Name="Fullscreen" Content="Kenarsız tam ekran"
+                             Description="Oyun penceresi bağlanınca ekranı kaplar. Oynarken F11, Alt+Enter ya da çift tıklamayla geçilir; Esc tam ekrandan çıkar."
+                             Checked="OnFullscreen" Unchecked="OnFullscreen" />
+                <c:SwitchRow x:Name="SubtitlesOnGame" Content="Altyazı oyun penceresinde"
+                             Description="Bilgisayar ekranındaki altyazı oyun görüntüsünün altına yapışır; pencereyi taşıyınca ya da tam ekrana geçince altyazı da gelir. Kapalıysa altyazı kendi kayıtlı yerinde durur."
+                             Checked="OnSubtitlesOnGame" Unchecked="OnSubtitlesOnGame" Divider="False" />
+            </StackPanel>
+        </c:Card>
+
+        <c:Card Title="Ses ve Kol">
+            <c:SpacedStack>
+                <c:SwitchRow x:Name="Audio" Content="Oyun sesini çal"
+                             Description="PS5'in sesi bu bilgisayarın varsayılan ses aygıtından çalar; aygıt değişince kendiliğinden geçer."
+                             Checked="OnAudio" Unchecked="OnAudio" />
+                <StackPanel>
+                    <DockPanel Margin="{t:Sp '0,0,0,unitTitle'}">
+                        <TextBlock x:Name="VolumeValue" DockPanel.Dock="Right" Style="{StaticResource SliderValueText}" />
+                        <TextBlock Text="Ses düzeyi" Style="{StaticResource UnitTitleText}" />
+                    </DockPanel>
+                    <Slider x:Name="Volume" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5"
+                            IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnVolume" />
+                </StackPanel>
+                <c:SwitchRow x:Name="Controller" Content="Kolu PS5'e ilet"
+                             Description="USB ya da Bluetooth ile bağlı DualSense, DualShock 4 ya da başka bir oyun kolu algılanır. DualSense'te titreşim, tetik direnci, ışık çubuğu, hareket sensörü ve dokunmatik yüzey çalışır."
+                             Checked="OnController" Unchecked="OnController" />
+                <c:SwitchRow x:Name="Keyboard" Content="Klavyeyle oyna"
+                             Description="Oyun penceresi öndeyken: Enter/Boşluk Çarpı, Geri Daire, R Kare, F Üçgen, oklar yön tuşları, WASD sol çubuk, IJKL sağ çubuk, Q/E L1/R1, 1/3 L2/R2, Sol Shift L3, V R3, Tab Options, T Paylaş, P PS, G dokunmatik yüzey. Açıkken Esc tam ekrandan çıkmaz."
+                             Checked="OnKeyboard" Unchecked="OnKeyboard" />
+            </c:SpacedStack>
+        </c:Card>
+    </c:SpacedStack>
+</UserControl>
